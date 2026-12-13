@@ -8,7 +8,7 @@ son README, ses tests et ne lit que les sorties du module précédent.
 |---|---|---|---|
 | 1 | `module1_creation_donnees/` | Génère les données raw réalistes (20 pharmacies + pharmacie test, 2 ans) et contrôle leur cohérence | ✅ |
 | 2 | `module2_stockage/` | Charge les données dans une base DuckDB contrainte + vues analytiques + contrôles SQL | ✅ |
-| 3 | — | Analyse statistique descriptive | à faire |
+| 3 | `module3_statistiques/` | Rapport HTML de statistiques descriptives (ventes, produits, stocks, achats, TG) + CSV | ✅ |
 | 4 | — | Analyse contrefactuelle des têtes de gondole | à faire |
 | 5 | — | Prévision des ventes et du réapprovisionnement | à faire |
 
@@ -17,12 +17,14 @@ son README, ses tests et ne lit que les sorties du module précédent.
 ```bash
 python -m venv .venv
 source .venv/bin/activate                    # Windows : .venv\Scripts\activate
-pip install -r module2_stockage/requirements.txt       # inclut les dépendances du module 1
+pip install -r module3_statistiques/requirements.txt   # inclut les dépendances des modules 1 et 2
 python -m pytest module1_creation_donnees
 python -m pytest module2_stockage
+python -m pytest module3_statistiques
 python module1_creation_donnees/generate.py --sortie data/raw
 python module1_creation_donnees/controle_coherence.py --donnees data/raw
 python module2_stockage/charger.py --donnees data/raw --base data/dynproject3.duckdb
+python module3_statistiques/analyser.py --base data/dynproject3.duckdb --sortie data/statistiques
 ```
 
 Lance les tests module par module : chaque module a son propre `conftest.py`.
