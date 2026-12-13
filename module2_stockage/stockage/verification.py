@@ -36,12 +36,30 @@ CONTROLES = [
         WHERE v.q IS DISTINCT FROM m.q"""),
     ("S07", "vente d'un produit non référencé dans la pharmacie",
      """SELECT count(*) FROM v_lignes_vente v ANTI JOIN assortiment a USING (code_pharmacie, code_produit)"""),
+    # Rien n'est jeté : chaque ligne reçue est soit acceptée, soit en quarantaine.
+    ("S08", "table où lignes reçues != acceptées + quarantaine (ligne perdue)",
+     "SELECT count(*) FROM v_qualite_tables WHERE lignes_recues <> lignes_acceptees + lignes_en_quarantaine"),
+    ("S09", "fichier dont la copie brute n'a pas le bon nombre de lignes",
+     """SELECT count(*) FROM sources s LEFT JOIN (
+            SELECT _fichier AS fichier, count(*) AS n FROM (
+                SELECT _fichier FROM brut.lignes_illisibles
+                UNION ALL SELECT _fichier FROM brut.ventes_lignes UNION ALL SELECT _fichier FROM brut.ventes_entetes
+                UNION ALL SELECT _fichier FROM brut.mouvements_stock UNION ALL SELECT _fichier FROM brut.inventaires
+                UNION ALL SELECT _fichier FROM brut.commandes_lignes UNION ALL SELECT _fichier FROM brut.commandes_entetes
+                UNION ALL SELECT _fichier FROM brut.receptions_lignes UNION ALL SELECT _fichier FROM brut.receptions_entetes
+                UNION ALL SELECT _fichier FROM brut.produits UNION ALL SELECT _fichier FROM brut.pharmacies
+                UNION ALL SELECT _fichier FROM brut.fournisseurs UNION ALL SELECT _fichier FROM brut.assortiment
+                UNION ALL SELECT _fichier FROM brut.tarifs_vente UNION ALL SELECT _fichier FROM brut.emplacements
+                UNION ALL SELECT _fichier FROM brut.conditions_commerciales
+                UNION ALL SELECT _fichier FROM brut.ruptures_fournisseurs UNION ALL SELECT _fichier FROM brut.campagnes
+                UNION ALL SELECT _fichier FROM brut.diffusions) GROUP BY _fichier) b USING (fichier)
+        WHERE s.table_source NOT LIKE 'verite.%' AND s.nb_lignes IS DISTINCT FROM b.n"""),
 ]
 
 
 def verifier(base: Path) -> list[tuple[str, str, int]]:
     con = duckdb.connect(str(base), read_only=True)
     try:
-        return [(code, lib, con.execute(sql).fetchone()[0]) for code, lib, sql in CONTROLES]
+        return [(code, lib, con.execute(sql).fetchall()[0][0]) for code, lib, sql in CONTROLES]
     finally:
         con.close()

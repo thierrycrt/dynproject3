@@ -5,6 +5,7 @@ Exemples :
     python module1_creation_donnees/generate.py --sortie data/raw                    # 20 pharmacies + test
     python module1_creation_donnees/generate.py --sortie data/essai --pharmacies 3   # petit échantillon
     python module1_creation_donnees/generate.py --sortie data/raw --force            # régénère un jeu existant
+    python module1_creation_donnees/generate.py --sortie data/raw --anomalies        # avec erreurs réalistes (module 2)
 
 Sécurité :
   * aucun accès réseau, aucune commande système, aucun eval ;
@@ -21,6 +22,7 @@ import sys
 from pathlib import Path
 
 from generateur.config import Config
+from generateur.anomalies import injecter_anomalies
 from generateur.generer import generer
 
 MARQUEUR = ".dynproject3_dataset"
@@ -61,6 +63,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--lot", type=int, default=25, help="pharmacies simulées ensemble (mémoire)")
     ap.add_argument("--sans-pharmacie-test", action="store_true")
     ap.add_argument("--force", action="store_true", help="régénérer un jeu existant")
+    ap.add_argument("--anomalies", type=float, nargs="?", const=1.0, default=None, metavar="MULTIPLICATEUR",
+                    help="ajoute des anomalies réalistes (doublons, accents, dates futures...) pour tester le module 2 ; "
+                         "1 = taux normal")
     a = ap.parse_args(argv)
     try:
         cfg = Config(n_pharmacies=a.pharmacies, n_produits=a.produits, n_assortiment=a.assortiment,
@@ -70,6 +75,9 @@ def main(argv: list[str] | None = None) -> int:
         ap.error(str(e))
     preparer_sortie(a.sortie, a.force)
     m = generer(cfg, a.sortie)
+    if a.anomalies is not None:
+        anomalies_injectees = injecter_anomalies(a.sortie, multiplicateur=a.anomalies, graine=a.seed)
+        print(f"Anomalies injectées : {len(anomalies_injectees)} (liste : _verite_terrain/anomalies_injectees.csv)")
     print(f"Terminé en {m['duree_secondes']} s -> {a.sortie.resolve()}")
     return 0
 

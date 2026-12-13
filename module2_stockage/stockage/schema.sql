@@ -1,6 +1,7 @@
--- Schéma DuckDB du projet dynproject3 (module 2).
--- Les colonnes suivent EXACTEMENT l'ordre des CSV du module 1 (contrôlé à l'ingestion).
--- Clés primaires, clés étrangères et CHECK garantissent l'intégrité dès le chargement.
+-- Schéma DuckDB du projet dynproject3 (module 2) : tables contrôlées (données propres).
+-- Les colonnes suivent EXACTEMENT l'ordre des CSV du module 1 (contrôlé à l'extraction).
+-- Les lignes refusées par les contrôles vont dans la table quarantaine, jamais ici.
+-- Les clés et CHECK restent un filet de sécurité : une erreur oubliée par les règles bloque le chargement.
 
 -- ======================= RÉFÉRENTIELS =======================
 CREATE TABLE fournisseurs (
@@ -27,7 +28,7 @@ CREATE TABLE pharmacies (
 
 CREATE TABLE produits (
     code_produit                VARCHAR PRIMARY KEY,
-    ean13                       VARCHAR NOT NULL UNIQUE CHECK (length(ean13) = 13),
+    ean13                       VARCHAR UNIQUE CHECK (ean13 IS NULL OR length(ean13) = 13),   -- peut manquer
     categorie                   VARCHAR NOT NULL,
     taux_tva                    DECIMAL(4, 1) NOT NULL,
     marque                      VARCHAR NOT NULL,
@@ -222,4 +223,50 @@ CREATE TABLE verite.ventes_perdues_mensuelles (
     code_produit        VARCHAR NOT NULL,
     demande_non_servie  INTEGER NOT NULL CHECK (demande_non_servie > 0),
     PRIMARY KEY (code_pharmacie, code_produit, mois)
+);
+
+CREATE TABLE verite.anomalies_injectees (
+    table_source    VARCHAR NOT NULL,
+    fichier         VARCHAR NOT NULL,
+    cle_metier      VARCHAR NOT NULL,
+    type_anomalie   VARCHAR NOT NULL,
+    regle_attendue  VARCHAR NOT NULL,
+    famille         VARCHAR NOT NULL
+);
+
+-- ======================= QUALITÉ =======================
+-- Toute ligne refusée est conservée ici avec la raison du refus. Rien n'est jeté.
+CREATE TABLE quarantaine (
+    table_source    VARCHAR NOT NULL,
+    fichier         VARCHAR NOT NULL,
+    ligne           INTEGER NOT NULL,           -- numéro de ligne dans le fichier (l'en-tête est la ligne 1)
+    cle_metier      VARCHAR,
+    famille         VARCHAR NOT NULL CHECK (famille IN ('STRUCTURE', 'TECHNIQUE', 'DOUBLON', 'METIER', 'REFERENCE')),
+    code_regle      VARCHAR NOT NULL,
+    motif           VARCHAR NOT NULL,
+    contenu_brut    VARCHAR NOT NULL,           -- la ligne telle qu'elle était dans le fichier
+    controle_le     TIMESTAMP NOT NULL,
+    PRIMARY KEY (table_source, fichier, ligne)
+);
+
+-- Valeurs corrigées sans rejet (espaces, accents, casse, variantes d'écriture).
+CREATE TABLE journal_corrections (
+    table_source        VARCHAR NOT NULL,
+    fichier             VARCHAR NOT NULL,
+    ligne               INTEGER NOT NULL,
+    cle_metier          VARCHAR,
+    colonne             VARCHAR NOT NULL,
+    valeur_brute        VARCHAR,
+    valeur_corrigee     VARCHAR,
+    type_correction     VARCHAR NOT NULL
+);
+
+-- Fichiers sources : empreinte SHA-256 pour prouver que la copie brute est fidèle.
+CREATE TABLE sources (
+    fichier             VARCHAR PRIMARY KEY,
+    table_source        VARCHAR NOT NULL,
+    nb_lignes           BIGINT NOT NULL,
+    taille_octets       BIGINT NOT NULL,
+    empreinte_sha256    VARCHAR NOT NULL,
+    extrait_le          TIMESTAMP NOT NULL
 );

@@ -19,14 +19,33 @@ source .venv/bin/activate            # Windows : .venv\Scripts\activate
 pip install -r module1_creation_donnees/requirements.txt
 
 # depuis la racine du dépôt
-python -m pytest module1_creation_donnees                                    # 42 tests, ~3 s
+python -m pytest module1_creation_donnees                                    # 54 tests, ~3 s
 python module1_creation_donnees/generate.py --sortie data/raw                # ~1 min, ~330 Mo
 python module1_creation_donnees/controle_coherence.py --donnees data/raw     # C01..C11, code retour 0 si cohérent
 ```
 
-Options utiles : `--pharmacies N`, `--seed N` (même seed = mêmes fichiers), `--debut/--fin AAAA-MM-JJ`,
+Options utiles : `--anomalies` (voir plus bas), `--pharmacies N`, `--seed N` (même seed = mêmes fichiers), `--debut/--fin AAAA-MM-JJ`,
 `--force` (régénère un dossier créé par le script).
 Contrôle partiel : `controle_coherence.py --donnees data/raw --pharmacies PH0000,PH0003` ou `--groupe 5`.
+
+## Anomalies réalistes (`--anomalies`)
+
+Un vrai export de logiciel de pharmacie n'est jamais propre. L'option `--anomalies` ajoute des erreurs
+pour tester le module 2 (extraction et contrôle) :
+
+| Famille | Exemples |
+|---|---|
+| Doublons | ligne exportée deux fois ; ticket ré-exporté avec une autre heure ; produit recréé avec le même EAN ; fournisseur, pharmacie ou produit saisis deux fois avec d'autres accents ou majuscules |
+| Technique | champ vide, quantité « deux », code EAN faux |
+| Métier | retour client (quantité et montant négatifs), quantité négative, date dans le futur, surlivraison, réception vide sans motif, stock négatif, mouvement de stock dans le mauvais sens |
+| Référence | produit vendu absent du catalogue |
+| Bruit de texte | catégorie, marque ou nom avec espaces, majuscules ou accents différents (à corriger, pas à rejeter) |
+| Pièges | produit offert à 0 € (correct : ne doit pas être rejeté) |
+
+Les erreurs sont des **lignes ajoutées** : une fois écartées, on retrouve exactement les données propres.
+Chaque anomalie est listée dans `_verite_terrain/anomalies_injectees.csv` avec la règle qui doit la détecter.
+`--anomalies 2` double les taux. Avec des anomalies, `controle_coherence.py` signale des écarts : c'est normal,
+le nettoyage est le rôle du module 2.
 
 ## Arborescence produite
 
