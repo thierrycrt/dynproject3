@@ -6,6 +6,11 @@ import { nomDuMois } from './format.js';
 import {
   pageAchatsStock, pageMisesEnAvant, pageProduits, pageQualite, pageSaisonnalite, pageVueEnsemble,
 } from './pages.js';
+import { pageFicheEmplacement } from './page_v2_fiche_emplacement.js';
+import { pageFicheProduit } from './page_v2_fiche_produit.js';
+import { pageParc } from './page_v2_parc.js';
+import { pagePrevision } from './page_v2_prevision.js';
+import { pageRisques, pageTuile } from './page_v2_risques.js';
 
 // Adresse (#...) -> titre, fonction d'affichage, et si la page utilise les filtres.
 const PAGES = {
@@ -15,6 +20,13 @@ const PAGES = {
   'mises-en-avant': { titre: 'Têtes de gondole', afficher: pageMisesEnAvant, avecFiltres: false },
   'achats-stock': { titre: 'Achats et stock', afficher: pageAchatsStock, avecFiltres: true },
   qualite: { titre: 'Qualité et phases', afficher: pageQualite, avecFiltres: false },
+  // Pages reprises de la V2 (calculs en phase 2, design de la V2).
+  'fiche-produit': { titre: 'Fiche produit', afficher: pageFicheProduit, avecFiltres: false, groupe: 'Analyses V2' },
+  'fiche-emplacement': { titre: 'Fiche emplacement', afficher: pageFicheEmplacement, avecFiltres: false },
+  parc: { titre: 'Parc de mises en avant', afficher: pageParc, avecFiltres: false },
+  prevision: { titre: 'Prévision des ventes', afficher: pagePrevision, avecFiltres: false },
+  'risques-rupture': { titre: 'Risque de rupture', afficher: pageRisques, avecFiltres: false },
+  tuile: { titre: 'Tuile produits à risque', afficher: pageTuile, avecFiltres: false },
 };
 
 // Filtres partagés par les pages. Liste vide = toutes les pharmacies réelles ; mois vides = toute la période.
@@ -71,8 +83,10 @@ function afficherConnexion(message = '') {
 // Menu et filtres
 // ---------------------------------------------------------------------------
 function afficherMenu(pageActive) {
-  const liens = Object.entries(PAGES).map(([adresse, page]) =>
-    element('a', { texte: page.titre, classe: adresse === pageActive ? 'actif' : '', attributs: { href: `#${adresse}` } }));
+  // Un titre de groupe (par exemple « Analyses V2 ») s'affiche avant la première page du groupe.
+  const liens = Object.entries(PAGES).flatMap(([adresse, page]) => [
+    ...(page.groupe ? [element('p', { classe: 'groupe-menu', texte: page.groupe })] : []),
+    element('a', { texte: page.titre, classe: adresse === pageActive ? 'actif' : '', attributs: { href: `#${adresse}` } })]);
   if (modeSansCle) {
     menu.replaceChildren(...liens, element('p', { classe: 'note', texte: 'Mode local, sans clé.' }));
     return;

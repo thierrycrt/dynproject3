@@ -347,8 +347,10 @@ def fiche_emplacement(connexion, code_pharmacie: str, code_emplacement: str, nom
             "moyenne_hors_diffusion": arrondi(groupe["moyenne_hors"].iloc[0]),
             "ecart_brut_pourcent": pourcentage_ecart(groupe["quantite_vendue"].sum(), groupe["moyenne_hors"].sum()),
             "nombre_semaines_rupture": int(groupe["est_en_rupture"].astype(bool).sum()),
+            "ventes_perdues": int(groupe["ventes_perdues"].sum()),
         })
     par_produit.sort(key=lambda ligne: -ligne["quantite_vendue"])
+    ordre_produits = {ligne["code_produit"]: rang for rang, ligne in enumerate(par_produit)}
 
     # Semaine par semaine (occupation) : ventes et référence de tous les produits présents.
     toutes_semaines = pd.date_range(debut, fin, freq="7D")
@@ -376,8 +378,13 @@ def fiche_emplacement(connexion, code_pharmacie: str, code_emplacement: str, nom
         "par_produit": par_produit,
         "semaines": [{"semaine": semaine.date(),
                       "quantite_vendue": None if pd.isna(ligne.quantite_vendue) else int(ligne.quantite_vendue),
-                      "reference": arrondi(ligne.reference),
-                      "nombre_produits": 0 if pd.isna(ligne.nombre_produits) else int(ligne.nombre_produits)}
+                      "reference": None if pd.isna(ligne.quantite_vendue) else arrondi(ligne.reference),
+                      # Les produits présents cette semaine, dans l'ordre du tableau par produit (couleurs).
+                      "produits": [{"code_produit": produit.code_produit, "quantite_vendue": int(produit.quantite_vendue),
+                                    "rupture": bool(produit.est_en_rupture)}
+                                   for produit in semaines[semaines["semaine"] == semaine]
+                                   .sort_values("code_produit", key=lambda codes: codes.map(ordre_produits))
+                                   .itertuples()]}
                      for semaine, ligne in zip(par_semaine.index, par_semaine.itertuples())],
         "diffusions": liste_diffusions,
     }
@@ -507,7 +514,7 @@ def prevision(connexion, code_pharmacie: str, texte: str | None, nombre: int) ->
         "code_pharmacie": code_pharmacie,
         "evaluation": evaluation.astype(object).where(evaluation.notna(), None).to_dict(orient="records"),
         "categories": categories.astype(object).where(categories.notna(), None).to_dict(orient="records"),
-        "totaux": [{"semaine_cible": ligne.semaine_cible, "horizon": int(ligne.horizon),
+        "totaux": [{"semaine_cible": str(ligne.semaine_cible)[:10], "horizon": int(ligne.horizon),
                     "demande_prevue": round(float(ligne.demande_prevue))} for ligne in totaux.itertuples()],
         "produits": [{"code_produit": ligne.code_produit, "libelle": ligne.libelle, "categorie": ligne.categorie,
                       "demande_derniere_semaine": arrondi(ligne.demande_derniere_semaine),

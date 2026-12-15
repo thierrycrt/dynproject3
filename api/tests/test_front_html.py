@@ -66,3 +66,13 @@ def test_la_cle_ne_va_que_vers_l_api():
     # Seules adresses citées : l'API locale, et l'adresse du front dans un commentaire.
     assert set(re.findall(r"https?://[\w.:]+", api)) <= {"http://127.0.0.1:8000", "http://localhost:4200"}
     assert "fetch(adresse" in api and "new URL(`${ADRESSE_API}" in api
+
+
+def test_pages_v2_dans_le_menu_et_servies(client):
+    """Chaque page reprise de la V2 est importée par application.js et servie par l'API."""
+    application = (DOSSIER_FRONT / "js" / "application.js").read_text(encoding="utf-8")
+    for fichier in sorted((DOSSIER_FRONT / "js").glob("page_v2_*.js")):
+        assert f"./{fichier.name}" in application, fichier.name
+        assert client.get(f"/front/js/{fichier.name}").status_code == 200
+    for adresse in ("fiche-produit", "fiche-emplacement", "parc", "prevision", "risques-rupture", "tuile"):
+        assert f"'{adresse}'" in application or f"{adresse}:" in application, adresse
