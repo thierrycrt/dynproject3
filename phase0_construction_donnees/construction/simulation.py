@@ -28,6 +28,8 @@ MOTIFS_DEMARQUE = np.array(["VOL", "CASSE", "PERIME"])
 # Le pharmacien prévoit un effet moyen pour ses mises en avant.
 EFFET_PREVU_TETE_DE_GONDOLE = 1.8
 EFFET_PREVU_VITRINE = 1.2
+# En moyenne, 12 % des lignes de vente comptent une unité de plus.
+UNITES_EN_PLUS_PAR_LIGNE = 0.12
 # Nombre de jours ajoutés au calendrier pour les livraisons après la fin de période.
 MARGE_LIVRAISON_JOURS = 60
 
@@ -136,7 +138,7 @@ def simuler_pharmacie(produits: ProduitsPharmacie, facteur_volume: float, taille
         intensite = demande_attendue * aleatoire.gamma(2.0, 0.5, size=demande_attendue.shape)
         demande_lignes = aleatoire.poisson(intensite)
         # Un client prend parfois 2 unités du même produit.
-        demande_unites = demande_lignes + aleatoire.poisson(0.12 * demande_lignes)
+        demande_unites = demande_lignes + aleatoire.poisson(UNITES_EN_PLUS_PAR_LIGNE * demande_lignes)
 
     # Prévision du pharmacien (sans le jour de la semaine, mais avec ses mises en avant).
     prevision_jour = demande_par_produit[None, :] * saison * tendance[:, None] * effet_prevu
@@ -290,8 +292,11 @@ def simuler_pharmacie(produits: ProduitsPharmacie, facteur_volume: float, taille
                           "quantite_livree", "unites_gratuites_livrees", "jour_livraison", "statut"]
     resultat.commandes = (pd.concat(morceaux_commandes, ignore_index=True) if morceaux_commandes
                           else pd.DataFrame(columns=colonnes_commandes))
-    resultat.verite_diffusions = mesurer_diffusions(planning, rang_du_produit, demande_de_base, effet_reel,
-                                                    ventes_jour_produit, demande_perdue_jour_produit, nombre_jours)
+    # La vérité terrain est exprimée en unités, comme les ventes.
+    unites_par_ligne = 1.0 if est_reguliere else 1.0 + UNITES_EN_PLUS_PAR_LIGNE
+    resultat.verite_diffusions = mesurer_diffusions(planning, rang_du_produit, demande_de_base * unites_par_ligne,
+                                                    effet_reel, ventes_jour_produit, demande_perdue_jour_produit,
+                                                    nombre_jours)
     return resultat
 
 

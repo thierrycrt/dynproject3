@@ -1,11 +1,13 @@
-# Services du projet. Les phases 2 et 3 seront ajoutées ici.
+# Services du projet. La phase 3 sera ajoutée ici.
 #
 #   docker compose run --rm phase0                                  # construit data/brut
 #   docker compose run --rm phase0 --sortie /app/data/brut --remplacer --erreurs
 #   docker compose run --rm phase1                                  # contrôle data/brut -> data/controle
 #   docker compose run --rm phase1 --source /app/data/brut --sortie /app/data/controle --remplacer
+#   docker compose run --rm phase2                                  # transforme data/controle -> data/entrepot
 #   docker compose run --rm --entrypoint python phase0 -m pytest      # tests de la phase 0
 #   docker compose run --rm --entrypoint python phase1 -m pytest      # tests de la phase 1
+#   docker compose run --rm --entrypoint python phase2 -m pytest      # tests de la phase 2
 
 services:
   phase0:
@@ -22,6 +24,15 @@ services:
       context: .
       dockerfile: phase1_extraction_controle/Dockerfile
     image: dynproject3-phase1
+    volumes:
+      - ./data:/app/data
+    network_mode: none
+
+  phase2:
+    build:
+      context: .
+      dockerfile: phase2_transformation/Dockerfile
+    image: dynproject3-phase2
     volumes:
       - ./data:/app/data
     network_mode: none
