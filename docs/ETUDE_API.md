@@ -151,7 +151,7 @@ api/
 
 | Étape | Contenu | Livrable |
 |---|---|---|
-| 1 | Routes de **lecture** + sécurité + tests | consulter les résultats depuis un autre programme |
+| 1 | Routes de **lecture** + sécurité + tests | consulter les résultats depuis un autre programme — **fait** (`api/`) |
 | 2 | Routes d'**exécution** des phases + suivi | lancer la chaîne sans ligne de commande |
 | 3 | Docker, export `openapi.json`, guide développeur | API prête à présenter |
 

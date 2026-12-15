@@ -1,0 +1,73 @@
+"""Création de l'application FastAPI : routes, erreurs, CORS, en-têtes de sécurité."""
+from __future__ import annotations
+
+import logging
+import sys
+from pathlib import Path
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+# Les requêtes du tableau de bord (phase 3) sont réutilisées : mêmes chiffres partout.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "phase3_chargement_affichage"))
+
+from . import routes_donnees, routes_systeme  # noqa: E402
+from .audit import JournalAudit  # noqa: E402
+from .reglages import Reglages  # noqa: E402
+from .securite import ENTETE_CLE  # noqa: E402
+
+journal_serveur = logging.getLogger("dynproject3.api")
+
+
+TITRES_DES_ERREURS = {401: "Non authentifié", 403: "Accès refusé", 404: "Introuvable", 409: "Conflit",
+                      422: "Paramètre invalide", 503: "Service indisponible"}
+
+
+def probleme(statut: int, titre: str, detail: str, entetes: dict | None = None) -> JSONResponse:
+    """Réponse d'erreur au format « problem+json »."""
+    return JSONResponse(status_code=statut, media_type="application/problem+json", headers=entetes,
+                        content={"type": "about:blank", "title": titre, "status": statut, "detail": detail})
+
+
+def creer_application(reglages: Reglages) -> FastAPI:
+    application = FastAPI(
+        title="dynproject3 — API parapharmacie",
+        version=routes_systeme.VERSION_API,
+        description="Lecture des résultats des phases 0 à 3. Clé API dans l'en-tête X-API-Key.",
+    )
+    application.state.reglages = reglages
+    application.state.journal_audit = JournalAudit(reglages.chemin_journal_audit)
+
+    # Seul le front Angular déclaré peut appeler l'API depuis un navigateur.
+    application.add_middleware(CORSMiddleware, allow_origins=list(reglages.origines_autorisees),
+                               allow_methods=["GET", "POST"], allow_headers=[ENTETE_CLE, "Content-Type"])
+
+    @application.middleware("http")
+    async def entetes_de_securite(requete: Request, suite):
+        reponse = await suite(requete)
+        reponse.headers["X-Content-Type-Options"] = "nosniff"
+        reponse.headers["Cache-Control"] = "no-store"
+        return reponse
+
+    @application.exception_handler(StarletteHTTPException)
+    async def erreur_http(_requete: Request, erreur: StarletteHTTPException):
+        titre = TITRES_DES_ERREURS.get(erreur.status_code, "Erreur")
+        return probleme(erreur.status_code, titre, str(erreur.detail), getattr(erreur, "headers", None))
+
+    @application.exception_handler(RequestValidationError)
+    async def erreur_validation(_requete: Request, erreur: RequestValidationError):
+        champs = ", ".join(".".join(str(morceau) for morceau in detail["loc"]) for detail in erreur.errors())
+        return probleme(422, "Paramètre invalide", f"Valeur refusée pour : {champs}.")
+
+    @application.exception_handler(Exception)
+    async def erreur_inattendue(requete: Request, erreur: Exception):
+        # Le détail reste dans le journal du serveur : rien d'interne n'est envoyé au client.
+        journal_serveur.exception("Erreur sur %s", requete.url.path)
+        return probleme(500, "Erreur interne", "Une erreur est survenue. Voir le journal du serveur.")
+
+    application.include_router(routes_systeme.routeur)
+    application.include_router(routes_donnees.routeur)
+    return application

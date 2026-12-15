@@ -8,6 +8,7 @@
 #   docker compose run --rm phase3 python charger.py --entrepot /app/data/entrepot --controle /app/data/controle \
 #       --base /app/data/dynproject3.duckdb --remplacer               # charge la base
 #   docker compose up tableau_de_bord                               # http://127.0.0.1:8501
+#   docker compose up api                                           # http://127.0.0.1:8000/docs (clés : variable DYNPROJECT_API_CLES)
 #   docker compose run --rm --entrypoint python phase0 -m pytest      # tests de la phase 0
 #   docker compose run --rm --entrypoint python phase1 -m pytest      # tests de la phase 1
 #   docker compose run --rm --entrypoint python phase2 -m pytest      # tests de la phase 2
@@ -60,3 +61,18 @@ services:
     ports:
       # Ouvert seulement sur l'ordinateur local.
       - "127.0.0.1:8501:8501"
+
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    image: dynproject3-api
+    environment:
+      # Les clés viennent de l'environnement de l'ordinateur (jamais écrites dans le dépôt).
+      - DYNPROJECT_API_CLES
+      - DYNPROJECT_API_ORIGINES
+    volumes:
+      - ./data:/app/data
+    ports:
+      # Ouvert seulement sur l'ordinateur local.
+      - "127.0.0.1:8000:8000"
