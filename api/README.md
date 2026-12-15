@@ -18,6 +18,8 @@ Puis créer les clés (section suivante), et lancer :
 python -m api.lancer_api             # puis ouvrir http://127.0.0.1:8000/docs
 ```
 
+L'API sert aussi le **front HTML simple** sur http://127.0.0.1:8000/ (voir [front_html/README.md](../front_html/README.md)).
+
 La base `data/dynproject3.duckdb` peut être construite par l'API elle-même (route `/chaine/executions`).
 
 ## Les clés API, pas à pas

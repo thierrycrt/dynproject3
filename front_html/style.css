@@ -1,0 +1,94 @@
+/* Couleurs communes. Série 1 = bleu de la palette de référence (testée pour le daltonisme). */
+:root {
+  --fond: #ffffff;
+  --fond-menu: #f7f7f5;
+  --texte: #191919;
+  --texte-secondaire: #666666;
+  --bordure: #d0d7de;
+  --survol: #eef3fb;
+  --serie-1: #257de0;
+  --erreur: #b42318;
+  --fond-erreur: #fdecea;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fond: #191919;
+    --fond-menu: #222222;
+    --texte: #efefef;
+    --texte-secondaire: #9c9c9c;
+    --bordure: #3a3a3a;
+    --survol: #26313f;
+    --serie-1: #338ced;
+    --erreur: #ff8a80;
+    --fond-erreur: #3b1f1f;
+  }
+}
+
+body { margin: 0; font-family: system-ui, sans-serif; background: var(--fond); color: var(--texte); }
+h1 { font-size: 1.6rem; margin-top: 0; }
+h2 { font-size: 1.2rem; margin-top: 2rem; }
+h3 { font-size: 1rem; color: var(--texte-secondaire); }
+select, input, button { font: inherit; padding: .3rem .5rem; }
+label { display: inline-flex; gap: .4rem; align-items: center; }
+
+/* Cadre : menu à gauche, page à droite */
+.cadre { display: grid; grid-template-columns: 13rem 1fr; min-height: 100vh; }
+nav { padding: 1rem; background: var(--fond-menu); border-right: 1px solid var(--bordure); }
+nav .nom { font-weight: 700; margin: 0 0 1rem; }
+nav .nom small { font-weight: 400; color: var(--texte-secondaire); }
+#menu { display: flex; flex-direction: column; gap: .3rem; }
+#menu a { color: inherit; text-decoration: none; padding: .35rem .5rem; border-radius: 6px; }
+#menu a:hover { background: var(--survol); }
+#menu a.actif { background: var(--serie-1); color: #fff; }
+#menu button { margin-top: 2rem; }
+main { padding: 1.5rem 2rem; max-width: 80rem; }
+
+/* Messages */
+.erreur { color: var(--erreur); background: var(--fond-erreur); padding: .6rem .8rem; border-radius: 6px; }
+.chargement, .note { color: var(--texte-secondaire); }
+.connexion { display: flex; gap: .8rem; align-items: end; margin: 1rem 0; }
+.connexion input { width: 28rem; max-width: 100%; }
+
+/* Cartes d'indicateurs */
+.cartes { display: flex; flex-wrap: wrap; gap: 1rem; margin: 1rem 0; }
+.carte { border: 1px solid var(--bordure); border-radius: 8px; padding: .8rem 1rem; min-width: 10rem; }
+.carte-titre { display: block; color: var(--texte-secondaire); font-size: .85rem; }
+.carte-valeur { display: block; font-size: 1.6rem; font-weight: 600; margin-top: .2rem; }
+
+/* Filtres */
+.filtres { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-start; border: 1px solid var(--bordure);
+           border-radius: 8px; padding: .6rem 1rem; }
+.liste-pharmacies { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); max-height: 12rem;
+                    overflow: auto; margin-top: .4rem; }
+.choix { display: flex; gap: 1rem; margin: 1rem 0; }
+.pagination { display: flex; gap: 1rem; align-items: center; margin-top: .8rem; }
+.deux-colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(28rem, 1fr)); gap: 2rem; }
+
+/* Tableaux */
+table { border-collapse: collapse; font-size: .85rem; margin-top: .5rem; }
+th, td { border: 1px solid var(--bordure); padding: .3rem .5rem; text-align: left; }
+th { background: var(--fond-menu); }
+td { font-variant-numeric: tabular-nums; }
+details { margin: .5rem 0; }
+
+/* Barres horizontales */
+.barre-ligne { display: grid; grid-template-columns: 14rem 1fr 7rem; align-items: center; gap: .6rem; padding: 2px 0; }
+.barre-ligne:hover { background: var(--survol); }
+.barre-libelle { text-align: right; font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.barre-piste { height: 14px; }
+.barre { display: block; height: 100%; background: var(--serie-1); border-radius: 0 4px 4px 0; min-width: 2px; }
+.barre-valeur { font-size: .85rem; font-variant-numeric: tabular-nums; }
+
+/* Courbes */
+svg { width: 100%; height: auto; }
+svg .grille { stroke: var(--bordure); stroke-width: 1; }
+svg .axe { fill: var(--texte-secondaire); font-size: 11px; }
+svg .courbe { fill: none; stroke: var(--serie-1); stroke-width: 2; }
+svg .point { fill: var(--serie-1); stroke: var(--fond); stroke-width: 2; }
+svg .point:hover { r: 7; }
+
+/* Carte de chaleur de la saisonnalité */
+.carte-chaleur td { text-align: center; font-size: .8rem; min-width: 3rem; border: 2px solid var(--fond); color: #191919; }
+.carte-chaleur td.fonce { color: #fff; }
+.carte-chaleur th[scope=row] { text-align: right; font-weight: normal; }

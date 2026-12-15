@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>dynproject3 — parapharmacie</title>
+  <!-- Sécurité : la page ne charge que ses propres fichiers et n'appelle que l'API locale. Aucun script dans la page. -->
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:;
+                 connect-src 'self' http://127.0.0.1:8000; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="js/application.js"></script>
+</head>
+<body>
+  <div class="cadre">
+    <nav>
+      <p class="nom">dynproject3<br><small>parapharmacie</small></p>
+      <div id="menu"></div>
+    </nav>
+    <main id="contenu">
+      <p class="chargement">Chargement…</p>
+      <noscript>Ce tableau de bord a besoin de JavaScript.</noscript>
+    </main>
+  </div>
+</body>
+</html>
