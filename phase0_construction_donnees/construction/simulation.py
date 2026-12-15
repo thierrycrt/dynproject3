@@ -60,6 +60,7 @@ class ResultatPharmacie:
     demarque: pd.DataFrame = None            # jour, rang_produit, quantite, motif
     commandes: pd.DataFrame = None           # une ligne par produit commandé
     dotations: pd.DataFrame = None           # jour, rang_produit, quantite, code_campagne
+    manquants: pd.DataFrame = None           # jour, rang_produit, quantite : demande non servie, notée au comptoir
     inventaires: list = field(default_factory=list)          # (jour, stock de chaque produit)
     demande_perdue_par_mois: list = field(default_factory=list)  # (jour fin de mois, quantité perdue par produit)
     verite_diffusions: pd.DataFrame = None
@@ -291,6 +292,11 @@ def simuler_pharmacie(produits: ProduitsPharmacie, facteur_volume: float, taille
             debut_mois = jour - calendrier.date.iat[jour].day + 1
             resultat.demande_perdue_par_mois.append(
                 (jour, demande_perdue_jour_produit[max(0, debut_mois):jour + 1].sum(axis=0)))
+
+    # Manquants : le comptoir note chaque unité demandée mais pas servie (stock vide).
+    jours_manquant, rangs_manquant = np.nonzero(demande_perdue_jour_produit)
+    resultat.manquants = pd.DataFrame({"jour": jours_manquant, "rang_produit": rangs_manquant,
+                                       "quantite": demande_perdue_jour_produit[jours_manquant, rangs_manquant]})
 
     # Ventes : une ligne par jour et par produit vendu.
     jours_vente, rangs_vente = np.nonzero(ventes_jour_produit)

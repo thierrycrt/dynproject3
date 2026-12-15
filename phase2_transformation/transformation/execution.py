@@ -16,7 +16,8 @@ import pandas as pd
 DOSSIER_SQL = Path(__file__).resolve().parent.parent / "sql"
 # Tables de la phase 1 utilisées par la phase 2 (dossier propre/).
 TABLES_SOURCE = ["fournisseurs", "produits", "pharmacies", "emplacements", "assortiment", "diffusions", "inventaires",
-                 "demarque", "commandes", "lignes_commande", "lignes_reception", "tickets", "lignes_tickets"]
+                 "demarque", "commandes", "lignes_commande", "lignes_reception", "tickets", "lignes_tickets",
+                 "manquants"]
 # Seules les tables dont le nom commence ainsi sont exportées.
 PREFIXES_EXPORTES = ("dim_", "fait_", "analyse_")
 FORMAT_NOM_TABLE = re.compile(r"^[a-z_]{1,60}$")

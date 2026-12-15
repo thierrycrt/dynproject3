@@ -39,7 +39,7 @@ Pour un jour ouvert, la simulation fait, dans l'ordre :
 | Étape | Ce qui se passe |
 |---|---|
 | 1. Réception | Les commandes livrées ce jour entrent en stock, avec leurs unités gratuites et les dotations. |
-| 2. Ventes | Les clients achètent. On ne vend jamais plus que le stock : le reste est une vente perdue. |
+| 2. Ventes | Les clients achètent. On ne vend jamais plus que le stock : le reste est une vente perdue, notée dans les manquants. |
 | 3. Démarque | Quelques unités disparaissent : vol, casse, produits périmés. |
 | 4. Commande | Si le stock prévu passe sous le stock cible, le pharmacien commande au laboratoire ou au grossiste. |
 

@@ -68,7 +68,7 @@ Format : CSV UTF-8, séparateur `;`, décimale `,`. Lecture : `pd.read_csv(fichi
 | Dossier | Fichiers | Contenu |
 |---|---|---|
 | `referentiels/` | `pharmacies`, `produits`, `fournisseurs`, `assortiment`, `tarifs_vente`, `emplacements`, `conditions_unites_gratuites` | données de base ; prix libres par pharmacie, revus chaque 1er janvier |
-| `ventes/` | `tickets_AAAA-MM`, `lignes_tickets_AAAA-MM` | un ticket = heure, montant, remise fidélité, paiement ; ses lignes = produit, quantité, prix |
+| `ventes/` | `tickets_AAAA-MM`, `lignes_tickets_AAAA-MM`, `manquants_AAAA-MM` | un ticket = heure, montant, remise fidélité, paiement ; ses lignes = produit, quantité, prix ; manquants = unités demandées mais pas servies (stock vide), notées au comptoir |
 | `achats/` | `commandes_AAAA-MM`, `lignes_commande_AAAA-MM`, `lignes_reception_AAAA-MM`, `ruptures_fournisseurs` | commandes au laboratoire ou au grossiste ; réceptions avec unités gratuites et motif d'écart |
 | `stock/` | `stock_initial`, `inventaires_AAAA-MM`, `demarque`, `dotations_gratuites` | stock de départ, stock de fin de mois, pertes, unités offertes |
 | `marketing/` | `campagnes`, `diffusions` | campagnes des laboratoires ; produits exposés par emplacement et par période |
@@ -105,6 +105,7 @@ Effet tête de gondole exactement ×2, vitrine ×1,5. Elle sert à vérifier les
 | C04 | prix vendu = tarif ; pas de vente le dimanche ; produit référencé |
 | C05 | reçu ≤ commandé ; réception après la commande ; unités gratuites conformes |
 | C06 | pas de chevauchement sur un emplacement |
+| C07 | manquants : jour ouvert, produit référencé, total = demande perdue de la vérité terrain |
 
 ## Sécurité
 

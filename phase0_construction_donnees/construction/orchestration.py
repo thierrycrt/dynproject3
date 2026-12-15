@@ -81,7 +81,7 @@ def construire_jeu_de_donnees(parametres: Parametres, dossier_sortie: Path, affi
     # 3) Simulation, une pharmacie après l'autre.
     # ------------------------------------------------------------------
     generateurs_pharmacies = creer_generateurs_aleatoires(parametres.graine_aleatoire + 1, len(pharmacies))
-    totaux = {"tickets": 0, "lignes_tickets": 0, "lignes_commande": 0, "diffusions": 0}
+    totaux = {"tickets": 0, "lignes_tickets": 0, "lignes_commande": 0, "diffusions": 0, "manquants": 0}
     for pharmacie, positions, aleatoire in zip(pharmacies.itertuples(), assortiments, generateurs_pharmacies):
         est_reguliere = bool(pharmacie.est_pharmacie_test)
         planning = planning_selon_pharmacie(pharmacie, emplacements, positions, produits, campagnes, parametres, aleatoire)
@@ -117,8 +117,16 @@ def construire_jeu_de_donnees(parametres: Parametres, dossier_sortie: Path, affi
         ecrivain.ecrire_par_mois("ventes", "tickets", tickets, "date_vente")
         ecrivain.ecrire_par_mois("ventes", "lignes_tickets", lignes_tickets.assign(code_pharmacie=code_pharmacie),
                                  "date_vente")
+        # Manquants : demandes non servies notées au comptoir, un fichier par mois.
+        manquants = resultat.manquants
+        ecrivain.ecrire_par_mois("ventes", "manquants", pd.DataFrame({
+            "code_pharmacie": code_pharmacie,
+            "date_manquant": dates.iloc[manquants.jour.to_numpy(dtype=np.int64)].to_numpy(),
+            "code_produit": codes_assortiment[manquants.rang_produit.to_numpy(dtype=np.int64)],
+            "quantite_non_servie": manquants.quantite.to_numpy()}), "date_manquant")
         totaux["tickets"] += len(tickets)
         totaux["lignes_tickets"] += len(lignes_tickets)
+        totaux["manquants"] += len(manquants)
 
         # Achats : commandes, lignes de commande, réceptions.
         ecrire_achats(ecrivain, resultat.commandes, code_pharmacie, pharmacie.code_grossiste_principal, codes_laboratoires,

@@ -71,6 +71,14 @@ SELECT code_pharmacie, code_produit,
        CAST(quantite_en_stock AS INTEGER) AS quantite_en_stock
 FROM brut_inventaires;
 
+-- Demandes non servies (stock vide), notées au comptoir.
+CREATE OR REPLACE TABLE preparation_manquants AS
+SELECT code_pharmacie,
+       CAST(date_manquant AS DATE)          AS date_manquant,
+       code_produit,
+       CAST(quantite_non_servie AS INTEGER) AS quantite_non_servie
+FROM brut_manquants;
+
 CREATE OR REPLACE TABLE preparation_demarque AS
 SELECT code_pharmacie,
        CAST(date_demarque AS DATE) AS date_demarque,

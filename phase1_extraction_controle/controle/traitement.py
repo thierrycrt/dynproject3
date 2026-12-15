@@ -177,8 +177,9 @@ def controler_regles_metier(controlee: TableControlee, date_extraction: dt.date)
         controlee.arreter((attendu - en_nombre(lignes.montant_ttc)).abs() > 0.011, REJETE, "MONTANT_INCOHERENT",
                           "montant ≠ quantité × prix − remise")
 
-    if table.nom in ("lignes_commande", "demarque", "dotations_gratuites"):
-        colonne_quantite = "quantite_commandee" if table.nom == "lignes_commande" else "quantite"
+    if table.nom in ("lignes_commande", "demarque", "dotations_gratuites", "manquants"):
+        colonne_quantite = {"lignes_commande": "quantite_commandee",
+                            "manquants": "quantite_non_servie"}.get(table.nom, "quantite")
         controlee.arreter(en_nombre(lignes[colonne_quantite]) <= 0, REJETE, "QUANTITE_NON_POSITIVE",
                           f"{colonne_quantite} doit être positive")
 

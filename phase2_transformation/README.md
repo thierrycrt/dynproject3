@@ -44,6 +44,7 @@ Avec Docker : `docker compose run --rm phase2` (lit `data/controle`, écrit `dat
 | `fait_ventes_jour` | pharmacie × produit × jour, avec la mise en avant du jour |
 | `fait_achats` | ligne de commande, avec la réception et les unités gratuites |
 | `fait_stock_fin_de_mois`, `fait_demarque`, `fait_diffusions` | inventaire, perte, mise en avant |
+| `fait_manquants` | unités demandées mais pas servies (stock vide), chiffre d'affaires perdu estimé |
 | `analyse_ventes_mensuelles` | pharmacie × mois × catégorie : quantités, CA, marge |
 | `analyse_tickets_mensuels` | pharmacie × mois : tickets par jour, panier moyen |
 | `analyse_abc_produits` | pharmacie × produit : classe A, B ou C sur 12 mois |
@@ -56,7 +57,7 @@ Avec Docker : `docker compose run --rm phase2` (lit `data/controle`, écrit `dat
 
 ## Résultat sur le jeu complet
 
-21 tables en environ 10 secondes. Effet estimé des têtes de gondole : ×1,80.
+22 tables en environ 10 secondes. Effet estimé des têtes de gondole : ×1,80.
 L'effet réellement apporté (vérité terrain) est de ×1,81 : écart de 0,5 %.
 
 ## Sécurité

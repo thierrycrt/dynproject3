@@ -9,7 +9,7 @@ import evaluer_effet_mises_en_avant
 TABLES_ATTENDUES = {
     "dim_date", "dim_produit", "dim_pharmacie", "dim_fournisseur", "dim_emplacement",
     "fait_lignes_ventes", "fait_tickets", "fait_ventes_jour", "fait_achats", "fait_stock_fin_de_mois",
-    "fait_demarque", "fait_diffusions",
+    "fait_demarque", "fait_diffusions", "fait_manquants",
     "analyse_ventes_mensuelles", "analyse_tickets_mensuels", "analyse_abc_produits", "analyse_saisonnalite_categories",
     "analyse_effet_mises_en_avant", "analyse_effet_mises_en_avant_synthese", "analyse_unites_gratuites",
     "analyse_service_fournisseurs", "analyse_stock_mensuel",
@@ -31,6 +31,12 @@ def test_toutes_les_tables_produites(chaine):
 def test_aucune_ligne_de_vente_perdue(chaine, requete):
     nombre_propres = len(lire_propre(chaine, "lignes_tickets"))
     assert requete("SELECT COUNT(*) FROM fait_lignes_ventes")[0][0] == nombre_propres
+
+
+def test_aucun_manquant_perdu(chaine, requete):
+    nombre_propres = len(lire_propre(chaine, "manquants"))
+    assert nombre_propres > 0
+    assert requete("SELECT COUNT(*) FROM fait_manquants")[0][0] == nombre_propres
 
 
 def test_chiffre_affaires_identique_partout(requete):

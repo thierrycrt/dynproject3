@@ -135,8 +135,38 @@ def controle_diffusions(dossier: Path) -> list[str]:
     return [f"C06 : {chevauchements} chevauchements"] if chevauchements else []
 
 
+def controle_manquants(dossier: Path) -> list[str]:
+    """C07 : manquants positifs, en jour ouvert, sur un produit référencé ; total = demande perdue de la vérité terrain."""
+    manquants = lire(dossier, "ventes", "manquants_*.csv")
+    assortiment = lire(dossier, "referentiels", "assortiment.csv")
+    verite = lire(dossier, "_verite_terrain", "demande_perdue_par_mois.csv")
+    # Un petit jeu peut n'avoir aucune rupture : tables vides avec leurs colonnes.
+    if manquants.empty:
+        manquants = pd.DataFrame(columns=["code_pharmacie", "date_manquant", "code_produit", "quantite_non_servie"])
+    if verite.empty:
+        verite = pd.DataFrame(columns=["code_pharmacie", "mois", "code_produit", "quantite_perdue"])
+    erreurs = []
+    if (manquants.quantite_non_servie <= 0).any():
+        erreurs.append("C07 : manquant avec une quantité nulle ou négative")
+    if (pd.to_datetime(manquants.date_manquant).dt.weekday == 6).any():
+        erreurs.append("C07 : manquant un dimanche")
+    references = set(zip(assortiment.code_pharmacie, assortiment.code_produit))
+    if not set(zip(manquants.code_pharmacie, manquants.code_produit)) <= references:
+        erreurs.append("C07 : manquant hors assortiment")
+    # Chaque unité perdue de la vérité terrain doit être notée dans les manquants.
+    manquants["mois"] = pd.to_datetime(manquants.date_manquant).dt.strftime("%Y-%m")
+    cle = ["code_pharmacie", "mois", "code_produit"]
+    notes = manquants.groupby(cle).quantite_non_servie.sum()
+    attendus = verite.groupby(cle).quantite_perdue.sum()
+    comparaison = pd.concat([notes, attendus], axis=1).fillna(0)
+    nombre_ecarts = int((comparaison.quantite_non_servie != comparaison.quantite_perdue).sum())
+    if nombre_ecarts:
+        erreurs.append(f"C07 : {nombre_ecarts} produits-mois dont les manquants diffèrent de la demande perdue")
+    return erreurs
+
+
 CONTROLES = [controle_equation_stock, controle_stock_positif, controle_tickets, controle_prix_et_jours,
-             controle_achats, controle_diffusions]
+             controle_achats, controle_diffusions, controle_manquants]
 
 
 def controler(dossier: Path) -> list[str]:

@@ -154,6 +154,12 @@ TABLES: list[Table] = [
           references=(Reference(("code_ticket",), "tickets", ("code_ticket",)),
                       Reference(("code_produit",), "produits", ("code_produit",))),
           date_du_fichier_mensuel="date_vente"),
+    # Demandes non servies (stock vide), notées au comptoir.
+    Table("manquants", "ventes/manquants_*.csv",
+          {"code_pharmacie": "code", "date_manquant": "date", "code_produit": "code", "quantite_non_servie": "entier"},
+          cle=("code_pharmacie", "date_manquant", "code_produit"),
+          references=(Reference(("code_pharmacie", "code_produit"), "assortiment", ("code_pharmacie", "code_produit")),),
+          date_du_fichier_mensuel="date_manquant"),
 ]
 
 TABLES_PAR_NOM = {table.nom: table for table in TABLES}

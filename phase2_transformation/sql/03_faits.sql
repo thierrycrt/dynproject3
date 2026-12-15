@@ -101,6 +101,14 @@ SELECT demarque.code_pharmacie, demarque.code_produit, demarque.date_demarque, d
 FROM preparation_demarque AS demarque
 JOIN preparation_produits AS produits ON produits.code_produit = demarque.code_produit;
 
+-- Ventes perdues : unités demandées mais pas servies, faute de stock.
+-- Le chiffre d'affaires perdu est estimé au prix public conseillé.
+CREATE OR REPLACE TABLE fait_manquants AS
+SELECT manquants.code_pharmacie, manquants.code_produit, manquants.date_manquant, manquants.quantite_non_servie,
+       ROUND(manquants.quantite_non_servie * produits.prix_public_conseille_ttc, 2) AS chiffre_affaires_perdu_estime_ttc
+FROM preparation_manquants AS manquants
+JOIN preparation_produits AS produits ON produits.code_produit = manquants.code_produit;
+
 CREATE OR REPLACE TABLE fait_diffusions AS
 SELECT code_diffusion, code_pharmacie, code_emplacement, type_emplacement, code_produit,
        date_debut, date_fin, nombre_semaines, code_campagne

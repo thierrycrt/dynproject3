@@ -91,6 +91,24 @@ def test_ventes_aucune_donnee_tg_visible(jeu_essai):
     assert not any("diffusion" in colonne or "gondole" in colonne for colonne in lignes.columns)
 
 
+def test_manquants_notes_au_comptoir(jeu_essai):
+    """Les unités non servies (stock vide) sont dans ventes/manquants, sans info de mise en avant."""
+    manquants = lire(jeu_essai, "ventes", "manquants_*.csv")
+    assert len(manquants) > 0
+    assert list(manquants.columns) == ["code_pharmacie", "date_manquant", "code_produit", "quantite_non_servie"]
+    assert (manquants.quantite_non_servie > 0).all()
+
+
+def test_le_controle_detecte_un_manquant_faux(jeu_essai, tmp_path):
+    copie = tmp_path / "copie"
+    shutil.copytree(jeu_essai, copie)
+    fichier = sorted((copie / "ventes").glob("manquants_*.csv"))[0]
+    manquants = pd.read_csv(fichier, sep=";", decimal=",")
+    manquants.loc[0, "quantite_non_servie"] += 3
+    manquants.to_csv(fichier, sep=";", decimal=",", index=False)
+    assert any(erreur.startswith("C07") for erreur in controler_coherence.controler(copie))
+
+
 def test_manifeste(jeu_essai):
     manifeste = json.loads((jeu_essai / "manifeste.json").read_text(encoding="utf-8"))
     assert manifeste["totaux"]["tickets"] > 1000
