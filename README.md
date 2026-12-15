@@ -1,35 +1,31 @@
 # dynproject3 — Outil statistique et prévisionnel pour la parapharmacie
 
-Projet d'étude (data analyse & IA) : ventes de parapharmacie, stocks, commandes, unités gratuites,
-têtes de gondole et prévision. Le projet est découpé en modules qui s'enchaînent ; chaque module a
-son README, ses tests et ne lit que les sorties du module précédent.
+Projet d'étude en data analyse et IA : ventes de parapharmacie, stocks, commandes,
+unités gratuites, têtes de gondole et prévision.
 
-| Module | Dossier | Rôle | État |
+## Architecture en 4 phases
+
+Chaque phase ne lit que les sorties de la phase précédente. Chacune a son dossier, son README et ses tests.
+
+| Phase | Dossier | Rôle | État |
 |---|---|---|---|
-| 1 | `module1_creation_donnees/` | Génère les données raw réalistes (20 pharmacies + pharmacie test, 2 ans) et contrôle leur cohérence | ✅ |
-| 2 | `module2_stockage/` | Extraction et contrôle : copie brute intacte, contrôles, quarantaine, rapport qualité, base DuckDB | ✅ |
-| 3 | `module3_statistiques/` | Rapport HTML de statistiques descriptives (ventes, produits, stocks, achats, TG) + CSV | ✅ |
-| 4 | — | Analyse contrefactuelle des têtes de gondole | à faire |
-| 5 | — | Prévision des ventes et du réapprovisionnement | à faire |
+| 0 | `phase0_construction_donnees/` | Construit des données réalistes (ventes, stock, commandes, unités gratuites, têtes de gondole) | ✅ |
+| 1 | — | Extraction et contrôle : valeurs manquantes, doublons, casse, règles métier, quarantaine | à faire |
+| 2 | — | Transformation : schéma en étoile, puis modèles d'analyse | à faire |
+| 3 | — | Chargement en base et affichage | à faire |
 
-## Démarrage rapide (Linux / Windows)
+Les phases seront ensuite disponibles par API.
+
+## Démarrage rapide
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate                    # Windows : .venv\Scripts\activate
-pip install -r module3_statistiques/requirements.txt   # inclut les dépendances des modules 1 et 2
-python -m pytest module1_creation_donnees
-python -m pytest module2_stockage
-python -m pytest module3_statistiques
-python module1_creation_donnees/generate.py --sortie data/raw --anomalies
-python module2_stockage/charger.py --donnees data/raw --base data/dynproject3.duckdb
-python module3_statistiques/analyser.py --base data/dynproject3.duckdb --sortie data/statistiques
+source .venv/bin/activate                 # Windows : .venv\Scripts\activate
+pip install -r phase0_construction_donnees/requirements.txt
+python -m pytest phase0_construction_donnees
+python phase0_construction_donnees/construire_donnees.py --sortie data/brut
 ```
 
-Lance les tests module par module : chaque module a son propre `conftest.py`.
+Ou avec Docker : `mkdir data`, puis `docker compose run --rm phase0`.
 
-`--anomalies` ajoute des erreurs réalistes (doublons, accents, dates futures…) que le module 2 met en quarantaine ;
-le rapport qualité est écrit dans `data/rapport_qualite.html`. Sans cette option, les données sont parfaites
-et `module1_creation_donnees/controle_coherence.py` permet de le vérifier.
-
-Les données générées et la base DuckDB vont dans `data/` (ignoré par git : elles se régénèrent à l'identique avec la même `--seed`).
+Les données générées vont dans `data/`, ignoré par git : elles se reconstruisent à l'identique avec la même `--graine`.
