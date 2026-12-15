@@ -73,7 +73,9 @@ def indices_saisonniers(ventes: pd.DataFrame) -> pd.DataFrame:
     table = ventes.copy()
     moyenne_produit = table.groupby("code_produit")["demande"].transform("mean")
     table["rapport"] = (table["demande"] / moyenne_produit).where(moyenne_produit > 0)
-    indices = table.groupby(["categorie", "numero_semaine"])["rapport"].mean().unstack(fill_value=1.0).fillna(1.0)
+    indices = table.groupby(["categorie", "numero_semaine"])["rapport"].mean().unstack(fill_value=1.0)
+    # Moins d'un an de données : les semaines jamais vues gardent un indice de 1 (pas de saison connue).
+    indices = indices.reindex(columns=range(1, 54), fill_value=1.0).fillna(1.0)
     indices = indices.T.rolling(3, center=True, min_periods=1).mean().T      # lissage sur 3 semaines
     return indices.div(indices.mean(axis=1), axis=0)
 

@@ -15,7 +15,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 # Les requêtes du tableau de bord (phase 3) sont réutilisées : mêmes chiffres partout.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "phase3_chargement_affichage"))
 
-from . import routes_donnees, routes_phases, routes_systeme  # noqa: E402
+from . import routes_analyses_v2, routes_donnees, routes_phases, routes_systeme  # noqa: E402
 from .audit import JournalAudit  # noqa: E402
 from .executions import GestionnaireExecutions  # noqa: E402
 from .reglages import Reglages  # noqa: E402
@@ -91,6 +91,7 @@ def creer_application(reglages: Reglages, executeurs: dict | None = None) -> Fas
     application.include_router(routes_systeme.routeur)
     application.include_router(routes_donnees.routeur)
     application.include_router(routes_phases.routeur)
+    application.include_router(routes_analyses_v2.routeur)
 
     if DOSSIER_FRONT.is_dir():
         # StaticFiles ne sert que les fichiers de ce dossier : impossible d'en sortir avec « ../ ».
