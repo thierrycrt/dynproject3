@@ -4,6 +4,8 @@ Cette phase fabrique des données de parapharmacie **fictives mais réalistes**.
 Les fichiers ressemblent aux exports d'un logiciel de pharmacie.
 La phase 1 les lira comme une vraie source : on pourra plus tard les remplacer par de vraies données.
 
+Pour comprendre comment les données sont construites : [FONCTIONNEMENT.md](FONCTIONNEMENT.md).
+
 ## Ce qui est construit (réglages par défaut)
 
 * 20 pharmacies + 1 pharmacie test `PH0000` ;
