@@ -1,6 +1,6 @@
 # Étude — API des phases 0 à 3
 
-Statut : **proposition à valider**. Rien n'est encore codé.
+Statut : **décisions prises le 15/12/2026** (voir section 11). Rien n'est encore codé.
 
 ## 1. Objectif
 
@@ -115,7 +115,8 @@ mêmes chiffres partout, une seule requête à maintenir.
 | Saturation | une seule exécution à la fois (409) ; pagination et nombre de lignes maximal par réponse |
 | Modification des données par la lecture | connexion DuckDB en lecture seule, ouverte à chaque requête |
 | Fuite d'informations dans les erreurs | messages d'erreur génériques ; le détail reste dans le journal du serveur |
-| Appel depuis un autre site web (CORS) | fermé par défaut ; origines autorisées listées dans une variable d'environnement |
+| Appel depuis un autre site web (CORS) | seul le front Angular est autorisé (`http://localhost:4200` par défaut, réglable) |
+| Actions non tracées | journal d'audit : qui a fait quoi, quand, avec quel résultat (section 12) |
 
 ## 7. Point technique : Windows et la base ouverte
 
@@ -154,10 +155,30 @@ api/
 | 2 | Routes d'**exécution** des phases + suivi | lancer la chaîne sans ligne de commande |
 | 3 | Docker, export `openapi.json`, guide développeur | API prête à présenter |
 
-## 11. Questions à trancher
+## 11. Décisions
 
-1. **Qui va appeler l'API ?** Un front web (Angular, comme en v2), Power BI, un outil du sponsor ?
-   Cela décide du format (noms de champs en `camelCase` ou `snake_case`) et de CORS.
-2. **Faut-il pouvoir lancer les phases par l'API**, ou seulement lire les résultats ?
-3. **L'API doit-elle être accessible hors de ton ordinateur** (réseau du sponsor) ? Si oui : HTTPS obligatoire, via un serveur frontal.
-4. **Faut-il garder une trace de qui a lancé quoi** (journal d'audit) ?
+| Question | Décision | Conséquence |
+|---|---|---|
+| Qui appelle l'API ? | un **front web Angular** | champs JSON en `camelCase` (`chiffreAffairesTtc`) ; CORS ouvert à `http://localhost:4200` ; guide pour l'équipe front |
+| Lancer les phases ou seulement lire ? | **les deux** | les étapes 1 et 2 sont nécessaires |
+| Accessible hors de l'ordinateur ? | **non, pas pour le moment** | écoute sur `127.0.0.1` seulement ; pas de HTTPS à prévoir maintenant |
+| Garder une trace ? | **oui** | journal d'audit (section 12) |
+
+## 12. Journal d'audit
+
+Chaque appel qui **lance** une phase, et chaque refus d'accès, ajoute une ligne au fichier `data/api/journal_audit.jsonl`
+(une ligne JSON par événement, on n'efface jamais).
+
+| Champ | Exemple |
+|---|---|
+| `horodatage` | `2026-12-15T10:05:12+01:00` |
+| `utilisateur` | `thierry` : le **nom** associé à la clé, jamais la clé elle-même |
+| `action` | `LANCER_PHASE_1`, `ACCES_REFUSE` |
+| `parametres` | `{"dateExtraction": "2026-12-15"}` |
+| `identifiant_execution` | `EXE-20261215-0007` |
+| `resultat` | `ACCEPTEE`, `TERMINEE`, `ERREUR`, `REFUSEE` |
+| `adresse` | `127.0.0.1` |
+
+Les clés sont déclarées dans une variable d'environnement, avec un nom et un rôle :
+`DYNPROJECT_API_CLES="thierry:execution:<clé>,front:lecture:<clé>"`.
+Une route `GET /api/v1/audit` (clé d'exécution) permet de relire le journal.
