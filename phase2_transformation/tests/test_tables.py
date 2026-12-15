@@ -13,6 +13,10 @@ TABLES_ATTENDUES = {
     "analyse_ventes_mensuelles", "analyse_tickets_mensuels", "analyse_abc_produits", "analyse_saisonnalite_categories",
     "analyse_effet_mises_en_avant", "analyse_effet_mises_en_avant_synthese", "analyse_unites_gratuites",
     "analyse_service_fournisseurs", "analyse_stock_mensuel",
+    # Analyses reprises de la V2
+    "dim_assortiment", "dim_tarif_vente", "fait_ventes_stock_semaine", "fait_diffusions_semaine",
+    "analyse_semaines_mises_en_avant", "analyse_prevision_ventes", "analyse_prevision_evaluation",
+    "analyse_prevision_categories", "analyse_risque_rupture", "analyse_risque_rupture_synthese",
 }
 
 

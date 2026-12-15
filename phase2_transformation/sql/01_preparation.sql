@@ -134,3 +134,24 @@ SELECT code_ticket,
        CAST(date_vente AS DATE)      AS date_vente,
        code_pharmacie
 FROM brut_lignes_tickets;
+
+-- Stock au premier jour, unités offertes par les laboratoires, prix de vente de chaque année.
+-- Servent à recalculer le stock de chaque semaine (07_semaines.sql) et aux analyses reprises de la V2.
+CREATE OR REPLACE TABLE preparation_stock_initial AS
+SELECT code_pharmacie, code_produit,
+       CAST(date_stock AS DATE)           AS date_stock,
+       CAST(quantite_en_stock AS INTEGER) AS quantite_en_stock
+FROM brut_stock_initial;
+
+CREATE OR REPLACE TABLE preparation_dotations AS
+SELECT code_pharmacie, code_produit,
+       CAST(date_reception AS DATE) AS date_reception,
+       CAST(quantite AS INTEGER)    AS quantite,
+       NULLIF(code_campagne, '')    AS code_campagne
+FROM brut_dotations_gratuites;
+
+CREATE OR REPLACE TABLE preparation_tarifs AS
+SELECT code_pharmacie, code_produit,
+       CAST(annee AS INTEGER)     AS annee,
+       en_decimal(prix_vente_ttc) AS prix_vente_ttc
+FROM brut_tarifs_vente;

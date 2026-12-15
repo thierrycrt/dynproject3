@@ -13,15 +13,24 @@ from pathlib import Path
 import duckdb
 import pandas as pd
 
+from . import prevision, reference_mises_en_avant, risque_rupture
+
 DOSSIER_SQL = Path(__file__).resolve().parent.parent / "sql"
 # Tables de la phase 1 utilisées par la phase 2 (dossier propre/).
 TABLES_SOURCE = ["fournisseurs", "produits", "pharmacies", "emplacements", "assortiment", "diffusions", "inventaires",
                  "demarque", "commandes", "lignes_commande", "lignes_reception", "tickets", "lignes_tickets",
-                 "manquants"]
+                 "manquants", "stock_initial", "dotations_gratuites", "tarifs_vente"]
 # Seules les tables dont le nom commence ainsi sont exportées.
 PREFIXES_EXPORTES = ("dim_", "fait_", "analyse_")
 FORMAT_NOM_TABLE = re.compile(r"^[a-z_]{1,60}$")
 FICHIER_DE_TRAVAIL = "transformation_en_cours.duckdb"
+# Analyses reprises de la V2, écrites en Python (statistiques, scikit-learn, simulation).
+# Elles lisent les tables faites par le SQL et écrivent leurs tables dans la base de travail.
+ETAPES_PYTHON = [
+    ("référence sans mise en avant", reference_mises_en_avant.executer),
+    ("prévision des ventes", prevision.executer),
+    ("risque de rupture", risque_rupture.executer),
+]
 
 
 def fichiers_sql() -> list[Path]:
@@ -45,6 +54,19 @@ def charger_et_transformer(dossier_propre: Path, base_de_travail: Path, afficher
             debut = time.time()
             connexion.execute(fichier.read_text(encoding="utf-8"))
             afficher(f"  {fichier.name:<34} {time.time() - debut:5.1f} s")
+    finally:
+        connexion.close()
+
+
+def executer_etapes_python(base_de_travail: Path, afficher=print) -> None:
+    """Les analyses en Python : elles ne travaillent que dans la base de travail (aucun fichier lu ni écrit)."""
+    connexion = duckdb.connect(str(base_de_travail))
+    try:
+        connexion.execute("SET enable_external_access = false")
+        for nom_etape, fonction in ETAPES_PYTHON:
+            debut = time.time()
+            fonction(connexion, afficher)
+            afficher(f"  {nom_etape:<34} {time.time() - debut:5.1f} s")
     finally:
         connexion.close()
 
@@ -86,6 +108,7 @@ def executer_phase2(dossier_controle: Path, dossier_sortie: Path, afficher=print
     base_de_travail.unlink(missing_ok=True)
     try:
         charger_et_transformer(dossier_controle / "propre", base_de_travail, afficher)
+        executer_etapes_python(base_de_travail, afficher)
         dictionnaire = exporter_tables(base_de_travail, dossier_sortie)
     finally:
         base_de_travail.unlink(missing_ok=True)

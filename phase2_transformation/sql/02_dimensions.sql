@@ -67,3 +67,15 @@ FROM preparation_pharmacies;
 CREATE OR REPLACE TABLE dim_emplacement AS
 SELECT code_emplacement, code_pharmacie, type_emplacement, libelle_emplacement
 FROM preparation_emplacements;
+
+-- Produits vendus par chaque pharmacie, avec leur fournisseur habituel.
+CREATE OR REPLACE TABLE dim_assortiment AS
+SELECT assortiment.code_pharmacie, assortiment.code_produit, assortiment.code_fournisseur_habituel,
+       fournisseurs.type_fournisseur, fournisseurs.delai_livraison_jours
+FROM preparation_assortiment AS assortiment
+JOIN preparation_fournisseurs AS fournisseurs ON fournisseurs.code_fournisseur = assortiment.code_fournisseur_habituel;
+
+-- Prix de vente TTC de chaque pharmacie, un par produit et par année (revu chaque 1er janvier).
+CREATE OR REPLACE TABLE dim_tarif_vente AS
+SELECT code_pharmacie, code_produit, annee, prix_vente_ttc
+FROM preparation_tarifs;
