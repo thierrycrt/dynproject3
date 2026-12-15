@@ -50,7 +50,8 @@ def creer_application(reglages: Reglages, executeurs: dict | None = None) -> Fas
     application.state.journal_audit = JournalAudit(reglages.chemin_journal_audit)
     application.state.executions = GestionnaireExecutions(reglages, application.state.journal_audit, executeurs)
 
-    # Seul le front Angular déclaré peut appeler l'API depuis un navigateur.
+    # Le front HTML est servi par l'API elle-même (même adresse). Un front web servi ailleurs
+    # (par exemple http://localhost:4200) doit être déclaré dans DYNPROJECT_API_ORIGINES.
     application.add_middleware(CORSMiddleware, allow_origins=list(reglages.origines_autorisees),
                                allow_methods=["GET", "POST"], allow_headers=[ENTETE_CLE, "Content-Type"])
 

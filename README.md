@@ -14,14 +14,11 @@ Chaque phase ne lit que les sorties de la phase précédente. Chacune a son doss
 | 2 | `phase2_transformation/` | Transformation en SQL : schéma en étoile, analyses (ABC, saisonnalité, effet des têtes de gondole, unités gratuites, stock) | ✅ |
 | 3 | `phase3_chargement_affichage/` | Chargement dans une base DuckDB et tableau de bord Streamlit (5 onglets) | ✅ |
 
-Une **API** (FastAPI) donne accès aux résultats pour le front Angular : voir [api/README.md](api/README.md)
+Une **API** (FastAPI) donne accès aux résultats et lance les phases : voir [api/README.md](api/README.md)
 et l'étude [docs/ETUDE_API.md](docs/ETUDE_API.md). Étape 1 (lecture) ✅ ; étape 2 (lancement et suivi des phases) ✅.
 
-Pour lire ces résultats dans le navigateur :
-
-* **front HTML simple** (rien à installer) : lancer l'API (`python -m api.lancer_api`) puis ouvrir http://127.0.0.1:8000/
-  — voir [front_html/README.md](front_html/README.md) ;
-* **front Angular** (nécessite Node.js) : voir [front_angular/README.md](front_angular/README.md).
+Un **front HTML simple** (rien à installer) lit ces résultats dans le navigateur :
+`python -m api.lancer_api --sans-cle`, puis ouvrir http://127.0.0.1:8000/ — voir [front_html/README.md](front_html/README.md).
 
 ## Démarrage rapide
 

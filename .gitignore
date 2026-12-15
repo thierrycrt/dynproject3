@@ -4,8 +4,3 @@ __pycache__/
 data/
 *.zip
 .env
-# Front Angular : dépendances et fichiers générés
-front_angular/node_modules/
-front_angular/dist/
-front_angular/.angular/
-front_angular/coverage/

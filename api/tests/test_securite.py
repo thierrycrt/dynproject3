@@ -57,7 +57,7 @@ def test_refus_note_dans_l_audit_sans_la_cle(client, execution, dossier_donnees)
 
 
 # --- Navigateur : CORS et en-têtes --------------------------------------------------
-def test_cors_seulement_pour_le_front_angular(client):
+def test_cors_seulement_pour_l_origine_declaree(client):
     autorise = client.options("/api/v1/pharmacies", headers={
         "Origin": "http://localhost:4200", "Access-Control-Request-Method": "GET"})
     assert autorise.headers.get("access-control-allow-origin") == "http://localhost:4200"
@@ -117,17 +117,6 @@ def test_ecoute_seulement_l_ordinateur_local():
     texte = (DOSSIER_API / "lancer_api.py").read_text(encoding="utf-8")
     assert 'ADRESSE_LOCALE = "127.0.0.1"' in texte and "host=ADRESSE_LOCALE" in texte
 
-
-def test_front_angular_sans_code_dangereux():
-    """Le front n'insère jamais de HTML brut et ne garde pas la clé de façon durable."""
-    dossier_front = DOSSIER_API.parent / "front_angular" / "src"
-    interdits = [r"innerHTML", r"bypassSecurityTrust", r"localStorage\.setItem", r"\beval\(", r"new Function\("]
-    for fichier in dossier_front.rglob("*.ts"):
-        if fichier.name.endswith(".spec.ts"):
-            continue
-        texte = fichier.read_text(encoding="utf-8")
-        for motif in interdits:
-            assert not re.search(motif, texte), f"{motif} trouvé dans {fichier.name}"
 
 
 # --- Mode local sans clé ------------------------------------------------------------

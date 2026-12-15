@@ -1,6 +1,6 @@
 # API — lecture des résultats et lancement des phases
 
-API REST (FastAPI) pour le front Angular. Elle permet de **lire** les résultats des phases 0 à 3 (étape 1)
+API REST (FastAPI). Elle permet de **lire** les résultats des phases 0 à 3 (étape 1)
 et de **lancer** ces phases puis de suivre leur exécution (étape 2). Conception : [docs/ETUDE_API.md](../docs/ETUDE_API.md).
 
 ## Lancer
@@ -18,7 +18,7 @@ Deux façons de lancer :
 # Seul sur ton ordinateur, sans clé (le plus simple pour travailler en local) :
 python -m api.lancer_api --sans-cle  # puis ouvrir http://127.0.0.1:8000/docs
 
-# Avec des clés (pour le front Angular, une démo, ou si quelqu'un d'autre utilise l'API) :
+# Avec des clés (pour une démo, ou si quelqu'un d'autre utilise l'API) :
 python -m api.lancer_api             # créer d'abord les clés : section « Les clés API, pas à pas »
 ```
 
@@ -41,7 +41,7 @@ Sans clé valable, l'API répond `401`. Chaque clé a :
 * un **nom** : il apparaît dans le journal d'audit (qui a fait quoi) ;
 * un **rôle** : `lecture` (lire les résultats) ou `execution` (lire **et** lancer les phases).
 
-Exemple : une clé `thierry` en `execution` pour toi, une clé `front` en `lecture` pour l'application Angular.
+Exemple : une clé `thierry` en `execution` pour toi, une clé `front` en `lecture` pour le front HTML.
 
 ### Étape 1 — Générer une clé
 
@@ -101,14 +101,14 @@ curl -H "X-API-Key: <clé n°2>" http://127.0.0.1:8000/api/v1/ventes/indicateurs
 curl -X POST -H "X-API-Key: <clé n°1>" http://127.0.0.1:8000/api/v1/phases/2/executions
 ```
 
-**Depuis Angular** : ajouter l'en-tête à chaque appel, par exemple avec un intercepteur :
+**Dans le front HTML** (http://127.0.0.1:8000/) : coller la clé dans l'écran de connexion.
+Elle reste dans l'onglet et disparaît à sa fermeture.
 
-```typescript
-export const cleApiInterceptor: HttpInterceptorFn = (requete, suivant) =>
-  suivant(requete.clone({ setHeaders: { 'X-API-Key': environment.cleApi } }));
+**Depuis un programme JavaScript** : ajouter l'en-tête à chaque appel :
+
+```javascript
+const reponse = await fetch('http://127.0.0.1:8000/api/v1/ventes/indicateurs', { headers: { 'X-API-Key': cle } });
 ```
-
-La clé se met dans le fichier d'environnement Angular, qui ne doit pas être enregistré dans git.
 
 **Avec Docker** : `docker compose up api` reprend la variable `DYNPROJECT_API_CLES` du terminal où on lance la commande.
 On peut aussi l'écrire dans un fichier `.env` à la racine du dépôt (`DYNPROJECT_API_CLES=...`) :
@@ -138,7 +138,7 @@ La clé elle-même n'y est jamais écrite.
 
 ## Routes
 
-Toutes les routes commencent par `/api/v1`. Les champs JSON sont en `camelCase`.
+Toutes les routes commencent par `/api/v1`. Les champs JSON sont en `camelCase` (`chiffreAffairesTtc`).
 
 | Route | Clé | Contenu |
 |---|---|---|
@@ -208,7 +208,8 @@ Les erreurs suivent le format « problem+json » : `{"type", "title", "status", 
 * **Bornes plus serrées** qu'en ligne de commande pour la phase 0 (50 pharmacies, 3 000 produits, 3 ans au plus).
 * **Historique** : chaque exécution est enregistrée dans `data/api/executions/` et relue au redémarrage.
 * **Accès local seulement** : l'API écoute sur `127.0.0.1`.
-* **CORS** : seul `http://localhost:4200` (front Angular) est autorisé ; réglable avec `DYNPROJECT_API_ORIGINES`.
+* **CORS** : le front HTML est servi par l'API (même adresse). Un autre front web doit être déclaré dans `DYNPROJECT_API_ORIGINES`
+  (par défaut `http://localhost:4200`).
 * **Entrées vérifiées** avant toute requête : format des codes et des mois, bornes des pages (422 sinon).
 * **Requêtes paramétrées** (`?`) : aucune valeur reçue n'est collée dans le SQL.
 * **Aucun chemin de fichier** n'est accepté : les dossiers sont fixes côté serveur.

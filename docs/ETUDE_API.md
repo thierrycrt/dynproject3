@@ -164,6 +164,12 @@ api/
 | Accessible hors de l'ordinateur ? | **non, pas pour le moment** | écoute sur `127.0.0.1` seulement ; pas de HTTPS à prévoir maintenant |
 | Garder une trace ? | **oui** | journal d'audit (section 12) |
 
+### Mise à jour du 15/12/2026
+
+Le front Angular a été **remplacé par un front HTML simple** (`front_html/`), servi par l'API elle-même sur `/front/` :
+rien à installer (Node.js n'est pas disponible sur tous les postes). Le JSON reste en `camelCase`.
+L'API a aussi un **mode local sans clé** (`--sans-cle`), à activer explicitement.
+
 ## 12. Journal d'audit
 
 Chaque appel qui **lance** une phase, et chaque refus d'accès, ajoute une ligne au fichier `data/api/journal_audit.jsonl`

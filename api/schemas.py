@@ -1,7 +1,7 @@
 """Le contrat de l'API : forme des réponses JSON.
 
 Dans le code Python, les champs s'écrivent en snake_case (chiffre_affaires_ttc).
-Dans le JSON, ils s'écrivent en camelCase (chiffreAffairesTtc), comme l'attend le front Angular.
+Dans le JSON, ils s'écrivent en camelCase (chiffreAffairesTtc), l'usage en JavaScript.
 """
 from __future__ import annotations
 

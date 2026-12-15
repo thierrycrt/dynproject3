@@ -88,7 +88,7 @@ class GestionnaireExecutions:
     def lancer(self, numeros_phases: list[int], parametres: dict, utilisateur: str, adresse: str | None) -> dict:
         """Lance une ou plusieurs phases à la suite. Renvoie l'exécution créée (statut EN_COURS)."""
         action = "LANCER_CHAINE" if len(numeros_phases) > 1 else f"LANCER_PHASE_{numeros_phases[0]}"
-        # Noms en camelCase, comme le reste du JSON lu par le front Angular.
+        # Noms en camelCase, comme le reste du JSON de l'API.
         parametres_journal = {to_camel(cle): str(valeur) for cle, valeur in parametres.items() if valeur is not None}
         if not self.verrou_unique.acquire(blocking=False):
             self.journal_audit.noter(action, utilisateur, "REFUSEE", adresse,
