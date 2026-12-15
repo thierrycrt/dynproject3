@@ -14,7 +14,7 @@ Chaque phase ne lit que les sorties de la phase précédente. Chacune a son doss
 | 2 | `phase2_transformation/` | Transformation en SQL : schéma en étoile, analyses (ABC, saisonnalité, effet des têtes de gondole, unités gratuites, stock) | ✅ |
 | 3 | `phase3_chargement_affichage/` | Chargement dans une base DuckDB et tableau de bord Streamlit (5 onglets) | ✅ |
 
-Les phases seront ensuite disponibles par API.
+Les phases seront ensuite disponibles par API : voir l'étude [docs/ETUDE_API.md](docs/ETUDE_API.md).
 
 ## Démarrage rapide
 
