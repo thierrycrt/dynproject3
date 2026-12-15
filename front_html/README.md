@@ -33,6 +33,19 @@ Dans les deux cas, la même commande sert l'API et les pages.
 | Achats et stock | unités gratuites par laboratoire, service des fournisseurs, valeur et couverture du stock | `/achats/unites-gratuites`, `/achats/fournisseurs`, `/stock/mensuel` |
 | Qualité et phases | état des phases, contrôles de la phase 1, dernières exécutions | `/etat`, `/qualite`, `/executions` |
 
+**Analyses V2** (menu du même nom) : les pages de la V2, refaites dans l'architecture V3 (calculs en phase 2), au design de la V2.
+
+| Page | Contenu | Route de l'API |
+|---|---|---|
+| Fiche produit | ventes par semaine, bandes de mise en avant, référence sans mise en avant, ventes par mois, diffusions | `/analyses-v2/fiche-produit` |
+| Fiche emplacement | ventes par produit vs référence, occupation semaine par semaine, diffusions | `/analyses-v2/fiche-emplacement` |
+| Parc de mises en avant | évolution du CA et des volumes, tableau triable par emplacement, CA additionnel par mois | `/analyses-v2/parc` |
+| Prévision des ventes | erreur du modèle et des méthodes simples, erreur par catégorie, demande prévue sur 4 semaines | `/analyses-v2/prevision` |
+| Risque de rupture | produits les plus à risque à 15, 30 ou 60 jours, compteurs | `/analyses-v2/risques-rupture` |
+| Tuile produits à risque | la tuile d'accueil de la V2 | `/analyses-v2/risques-rupture` |
+
+Chaque page a son choix de pharmacie et, pour les fiches et le parc, de période (3, 6, 12 ou 24 mois).
+
 Les filtres (pharmacies, période) sont partagés entre la vue d'ensemble et le stock.
 Chaque graphique a une info-bulle au survol ; les courbes ont un bouton « Voir les données ».
 

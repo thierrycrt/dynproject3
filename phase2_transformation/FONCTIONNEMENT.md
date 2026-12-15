@@ -20,7 +20,13 @@ flowchart LR
 3. **Dimensions** (`02_dimensions.sql`) : calendrier, produits, pharmacies, fournisseurs, emplacements.
 4. **Faits** (`03_faits.sql`) : ventes (ligne, ticket, jour), achats, stock, démarque, mises en avant.
 5. **Analyses** (`04` à `06`) : des tables prêtes à afficher.
-6. **Export** : Parquet pour tout, CSV en plus pour les analyses.
+6. **Semaines** (`07_semaines.sql`) : ventes, manquants et stock de chaque produit, semaine par semaine.
+7. **Analyses reprises de la V2**, en Python, dans la même base de travail (toujours sans accès aux fichiers) :
+   * `reference_mises_en_avant.py` : ventes attendues sans tête de gondole ni vitrine (l'an dernier × tendance) ;
+   * `prevision.py` : prévision des 4 prochaines semaines (gradient boosting, un modèle par pharmacie),
+     comparée à trois méthodes simples sur les 26 dernières semaines ;
+   * `risque_rupture.py` : probabilité de rupture à 15, 30 et 60 jours (1 000 scénarios simulés par produit).
+8. **Export** : Parquet pour tout, CSV en plus pour les analyses.
 
 ## Le schéma en étoile
 

@@ -55,10 +55,27 @@ Avec Docker : `docker compose run --rm phase2` (lit `data/controle`, écrit `dat
 | `analyse_service_fournisseurs` | fournisseur : taux de service, ruptures, délai |
 | `analyse_stock_mensuel` | pharmacie × mois : valeur du stock, couverture en jours, démarque |
 
+Tables des analyses reprises de la V2 (fichier `07_semaines.sql`, puis Python) :
+
+| Table | Une ligne par… |
+|---|---|
+| `dim_assortiment`, `dim_tarif_vente` | produit d'une pharmacie (fournisseur habituel) ; prix de vente par année |
+| `fait_ventes_stock_semaine` | pharmacie × produit × semaine : ventes, manquants, demande, stock recalculé, en-cours, rupture |
+| `fait_diffusions_semaine` | diffusion × semaine diffusée |
+| `analyse_semaines_mises_en_avant` | semaine mise en avant (avec sa référence sans mise en avant) ou semaine qui suit |
+| `analyse_prevision_ventes` | pharmacie × produit × semaine à venir (4 semaines) : demande prévue |
+| `analyse_prevision_evaluation` | pharmacie × méthode × horizon : erreur sur les 26 semaines de test |
+| `analyse_prevision_categories` | pharmacie × catégorie : erreur du modèle |
+| `analyse_risque_rupture` | pharmacie × produit en stock : probabilité de rupture à 15, 30, 60 jours |
+| `analyse_risque_rupture_synthese` | pharmacie : compteurs de la tuile d'accueil |
+
 ## Résultat sur le jeu complet
 
-22 tables en environ 10 secondes. Effet estimé des têtes de gondole : ×1,80.
+32 tables en environ 10 minutes sur 2 cœurs : 10 secondes pour le SQL, 4 min 30 pour la prévision, 5 min pour le risque de rupture.
+Effet estimé des têtes de gondole : ×1,80.
 L'effet réellement apporté (vérité terrain) est de ×1,81 : écart de 0,5 %.
+
+Prévision (moyenne des 20 pharmacies, 26 semaines de test) : erreur (WAPE) du modèle 57 %, contre 62 % pour la moyenne des 4 dernières semaines, la meilleure méthode simple. Le modèle sous-estime de 11 %.
 
 ## Sécurité
 
