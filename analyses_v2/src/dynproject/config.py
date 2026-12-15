@@ -3,35 +3,32 @@
 Tout ce qui peut changer d'un usage à l'autre est ici et nulle part ailleurs.
 Les autres modules importent ces valeurs (from . import config).
 """
+import os
 from pathlib import Path
 
 # ---------- Chemins ----------
-# Ce fichier est dans src/dynproject/ : parents[2] = racine du projet.
+# Ce fichier est dans analyses_v2/src/dynproject/ : parents[3] = racine du dépôt V3.
 # Les chemins sont calculés à partir de l'emplacement du fichier, pas du dossier où l'on lance
 # la commande : les scripts marchent depuis n'importe quel dossier.
-RACINE = Path(__file__).resolve().parents[2]
-DOSSIER_RAW = RACINE / "data" / "raw"              # bronze : données brutes, jamais modifiées
-DOSSIER_PROCESSED = RACINE / "data" / "processed"  # silver : schéma en étoile, regénérable
-DOSSIER_OUT = RACINE / "out"                       # restitution : pages HTML
-BASE_DONNEES = DOSSIER_PROCESSED / "dynamics.db"   # le schéma en étoile dans une base SQLite
+# Adaptation V3 : les données viennent des phases 1 et 2 de la V3 (data/controle et data/entrepot).
+# Les variables d'environnement DYNPROJECT_CONTROLE, DYNPROJECT_ENTREPOT et DYNPROJECT_SORTIE_V2
+# permettent de lire ou d'écrire ailleurs (tests, Docker).
+RACINE = Path(__file__).resolve().parents[3]
+DOSSIER_CONTROLE = Path(os.environ.get("DYNPROJECT_CONTROLE", RACINE / "data" / "controle"))   # phase 1 V3
+DOSSIER_ENTREPOT = Path(os.environ.get("DYNPROJECT_ENTREPOT", RACINE / "data" / "entrepot"))   # phase 2 V3
+DOSSIER_OUT = Path(os.environ.get("DYNPROJECT_SORTIE_V2", RACINE / "data" / "analyses_v2"))    # pages et CSV
 
-# Suivi des exécutions (suivi.py) : runs et artefacts MLflow dans le dossier mlruns/ à la racine.
+# Suivi des exécutions (suivi.py) : runs et artefacts MLflow dans le dossier mlruns/ des sorties.
 # Stockage « fichiers » plutôt que SQLite : MLflow 3.1 ne fonctionne pas en SQLite avec SQLAlchemy >= 2.1.
 # La variable d'environnement MLFLOW_TRACKING_URI, si elle est posée, remplace MLFLOW_URI.
-DOSSIER_MLFLOW = RACINE / "mlruns"
-MLFLOW_URI = DOSSIER_MLFLOW.as_uri()
-
-# Données brutes : 3 pharmacies, 15 fichiers sources (générés par simulation/generer_3PH_historique5ans.py)
-DOSSIER_SOURCES = DOSSIER_RAW / "3PH_historique5ans"
-# Les anciennes données v2 (une seule pharmacie) sont archivées dans data/raw/v1.5 : elles ne servent
-# plus qu'à simulation/generer_3PH_historique5ans.py (catalogue, saisonnalité, niveaux de demande).
-DOSSIER_RAW_V2 = DOSSIER_RAW / "v1.5"
+DOSSIER_MLFLOW = DOSSIER_OUT / "mlruns"
+MLFLOW_URI = DOSSIER_MLFLOW.resolve().as_uri()
 
 # ---------- Pharmacies ----------
-# Chaque analyse porte sur UNE pharmacie (option --pharmacie des scripts). PH03 est la pharmacie test
-# (chiffres réguliers, sert à contrôler les scripts) : à exclure des présentations.
-PHARMACIES = ("PH01", "PH02", "PH03")
-PHARMACIE_DEFAUT = "PH01"
+# Chaque analyse porte sur UNE pharmacie (option --pharmacie des scripts).
+# Adaptation V3 : la liste des pharmacies est lue dans l'entrepôt (PH0000 à PH0020 par défaut).
+# PH0000 est la pharmacie test (chiffres réguliers, sert à contrôler les scripts) : à exclure des présentations.
+PHARMACIE_DEFAUT = "PH0001"
 
 # ---------- Format des CSV (format français) ----------
 CSV_SEP = ";"

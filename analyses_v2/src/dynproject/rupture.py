@@ -331,7 +331,9 @@ def calculer_risques(d: Donnees, date_ref: pd.Timestamp = None, n_sim: int = 500
                       fiab_f=fiab.get(e["code_fournisseur"], FOURNISSEUR_INCONNU),
                       date_ref=date_ref, n_sim=n_sim, rng=rng)
         pr_sans = simuler_produit(**commun)[0] if sans_commande else {}
-        r = regles.loc[code]
+        # Adaptation V3 : un petit vendeur peut n'avoir jamais été commandé (stock initial suffisant).
+        # Sans historique de commande, on prend la règle médiane de la pharmacie.
+        r = regles.loc[code] if code in regles.index else regles.median()
         pr_avec, j_med = simuler_produit(**commun, regle=(r["couv_commande"], r["couv_cible"]),
                                          delai_j=int(e["delai_standard_sem"]) * 7,
                                          colis=int(e["conditionnement"]))

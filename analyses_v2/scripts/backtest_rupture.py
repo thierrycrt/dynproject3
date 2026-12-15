@@ -9,7 +9,7 @@ Lecture : dans chaque tranche de probabilité, « p_moy » (prédit) doit être 
 (0,5 = hasard, 1 = parfait). Le score de Brier mesure l'écart entre probabilité et réalité
 (0 = parfait ; plus c'est bas, mieux c'est).
 
-Dates testées : tous les trimestres à partir de septembre 2023. La méthode ml a besoin d'environ
+Dates testées : tous les trimestres, un an après le début des données. La méthode ml a besoin d'environ
 2 ans d'historique (1 an pour ses variables « l'an dernier » + 26 semaines pour mesurer son erreur) ;
 les deux méthodes sont testées aux mêmes dates pour être comparables.
 
@@ -31,7 +31,9 @@ import pandas as pd
 from dynproject import rupture, suivi
 from dynproject.chargement import ajouter_option_pharmacie, charger_etoile, nombre_simulations
 
-DEBUT = "2023-09-04"
+# Adaptation V3 : les données commencent fin 2024 (la V2 commençait en 2021).
+# La première date testée est un an après la première semaine de données.
+SEMAINES_AVANT_PREMIER_TEST = 52
 
 
 def auc(y, p) -> float:
@@ -49,7 +51,8 @@ def backtest(tout: rupture.Donnees, methode: str, simulations: int, s: suivi.Sui
     dans MLflow à chaque date testée (étape 0, 1, 2...) : une courbe par mesure.
     """
     ventes = tout.ventes
-    dates = pd.date_range(DEBUT, ventes["semaine"].max() - pd.Timedelta(days=60), freq="13W-MON")
+    debut = ventes["semaine"].min() + pd.Timedelta(weeks=SEMAINES_AVANT_PREMIER_TEST)
+    dates = pd.date_range(debut, ventes["semaine"].max() - pd.Timedelta(days=60), freq="13W-MON")
     lignes = []
     for i, d in enumerate(dates):
         res, _ = rupture.calculer_risques(tout.avant(d), d, simulations, graine=i + 1, sans_commande=False,
@@ -75,12 +78,22 @@ def main() -> None:
     args = p.parse_args()
 
     with suivi.execution("backtest_rupture", pharmacie=args.pharmacie, simulations=args.simulations,
-                         methodes=args.methode or " ".join(rupture.METHODES), debut=DEBUT) as s:
+                         methodes=args.methode or " ".join(rupture.METHODES),
+                         semaines_avant_premier_test=SEMAINES_AVANT_PREMIER_TEST) as s:
         etoile = charger_etoile(args.pharmacie)
         print(f"Pharmacie : {etoile.libelle}")
         tout = rupture.charger_donnees(etoile)
-        res = pd.concat([backtest(tout, m, args.simulations, s) for m in ([args.methode] if args.methode
-                                                                          else rupture.METHODES)])
+        # Adaptation V3 : avec 2 ans de données, la méthode ml n'a pas assez d'historique.
+        # Elle est alors ignorée avec un message, au lieu d'arrêter le script.
+        resultats = []
+        for methode in ([args.methode] if args.methode else rupture.METHODES):
+            try:
+                resultats.append(backtest(tout, methode, args.simulations, s))
+            except ValueError as erreur:
+                print(f"Méthode {methode} ignorée : {erreur}")
+        if not resultats:
+            raise SystemExit("Aucune méthode n'a pu être testée.")
+        res = pd.concat(resultats)
         res["tranche"] = pd.cut(res["p"], [-0.01, 0.05, 0.2, 0.5, 0.8, 1.0])
         calibration = (res.groupby(["methode", "horizon_j", "tranche"], observed=True)
                        .agg(n=("observe", "size"), p_moy=("p", "mean"), taux_reel=("observe", "mean")).round(3))

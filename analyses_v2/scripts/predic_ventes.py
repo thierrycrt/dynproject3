@@ -36,7 +36,9 @@ def etape(n: int, titre: str) -> None:
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--semaines-test", type=int, default=52, help="semaines gardées pour le test (défaut : 52)")
+    # Adaptation V3 : 2 ans de données au lieu de 5. Il faut 56 semaines d'historique avant la première cible :
+    # on garde 26 semaines de test (la V2 en gardait 52).
+    p.add_argument("--semaines-test", type=int, default=26, help="semaines gardées pour le test (défaut : 26)")
     p.add_argument("--rapide", action="store_true", help="ne calcule pas l'importance des variables")
     ajouter_option_pharmacie(p)
     args = p.parse_args()
@@ -74,6 +76,10 @@ def prevoir(args, s: suivi.Suivi) -> None:
     etape(3, "Découper dans le temps (jamais au hasard)")
     debut_test = v["semaine"].max() - (args.semaines_test - 1) * SEMAINE
     app, test = prevision.decouper(x, debut_test)
+    # Adaptation V3 : message clair si l'historique est trop court pour apprendre.
+    if app.empty or test.empty:
+        raise SystemExit("Pas assez d'historique : il faut plus de 56 semaines avant la période de test. "
+                         "Réduisez --semaines-test ou construisez plus d'années en phase 0 (--debut).")
     print(f"Apprentissage : cibles du {app['semaine_cible'].min().date()} au {app['semaine_cible'].max().date()} "
           f"({len(app):,} lignes)")
     print(f"Test          : cibles du {test['semaine_cible'].min().date()} au {test['semaine_cible'].max().date()} "

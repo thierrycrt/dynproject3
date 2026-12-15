@@ -1,60 +1,29 @@
 """Lecture et écriture des tables, et objet Etoile : la vue d'UNE pharmacie gardée en mémoire.
 
-Le schéma en étoile (3 pharmacies) est stocké de deux façons dans data/processed (écrites par etl.exporter) :
-  dynamics.db   base SQLite : la source utilisée par le projet (types conservés, requêtes SQL possibles) ;
-  *.csv         les mêmes tables au format français, pour les ouvrir dans un tableur.
+Adaptation V3 : les tables ne viennent plus de la base SQLite de la V2.
+Elles sont lues dans l'entrepôt de la phase 2 et dans les tables propres de la phase 1
+(module adaptation_v3), puis présentées avec les colonnes de la V2.
 
 Les analyses (produit, emplacement, parc, rupture, prévision) travaillent toujours sur une seule pharmacie :
-charger_etoile("PH02") lit les lignes de PH02 et les présente avec les colonnes habituelles
+charger_etoile("PH0002") lit les lignes de PH0002 et les présente avec les colonnes habituelles
 (fait_ventes_stock, dim_produit avec le prix de la pharmacie, ses têtes de gondole, ses commandes...).
 """
 import argparse
 import re
-import sqlite3
-from contextlib import closing
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import pandas as pd
 
-from . import config
+from . import adaptation_v3, config
 
-# Colonnes de dates de chaque table : SQLite et CSV les stockent en texte AAAA-MM-JJ (date_heure : + hh:mm:ss)
+# Colonnes de dates de chaque table (converties en Timestamp)
 COLONNES_DATES = {
-    "dim_temps": ["semaine"],
-    "dim_date": ["date", "semaine"],
     "dim_tarif": ["date_debut", "date_fin"],
-    "fait_tickets": ["date_heure", "date", "semaine"],
-    "fait_lignes_vente": ["date", "semaine"],
-    "fait_manquants": ["date", "semaine"],
     "fait_commandes": ["date_commande", "semaine_commande", "date_livraison_prevue"],
-    "fait_receptions": ["date_reception", "semaine_reception", "date_peremption"],
+    "fait_receptions": ["date_reception", "semaine_reception"],
     "fait_diffusions": ["date_debut", "date_fin"],
     "fait_ventes_stock": ["semaine"],
-}
-
-# Clé de chaque table : index UNIQUE créé dans la base (contrôle d'unicité + accès rapide)
-INDEX = {
-    "dim_pharmacie": "code_pharmacie",
-    "dim_produit": "code_produit",
-    "dim_fournisseur": "code_fournisseur",
-    "dim_temps": "semaine",
-    "dim_date": "date",
-    "dim_emplacement": "code_pharmacie, id_emplacement",
-    "dim_tarif": "code_pharmacie, code_produit, date_debut",
-    "dim_assortiment": "code_pharmacie, code_produit",
-    "fait_tickets": "id_vente",
-    "fait_lignes_vente": "id_ligne_vente",
-    "fait_manquants": "code_pharmacie, code_produit, date",
-    "fait_commandes": "id_ligne_commande",
-    "fait_receptions": "id_ligne_reception",
-    "fait_diffusions": "id_diffusion",
-    "fait_ventes_stock": "code_pharmacie, code_produit, semaine",
-}
-# Index non uniques : les accès fréquents
-INDEX_SECONDAIRES = {
-    "fait_lignes_vente": ["code_pharmacie, code_produit, semaine", "id_vente"],
-    "fait_tickets": ["code_pharmacie, date"],
 }
 
 # Les tables dont a besoin une Etoile (une pharmacie)
@@ -62,44 +31,9 @@ TABLES_ETOILE = ["dim_pharmacie", "dim_produit", "dim_assortiment", "dim_tarif",
                  "fait_ventes_stock", "fait_diffusions", "fait_commandes", "fait_receptions"]
 
 
-def chemin_base(dossier: Path = config.DOSSIER_PROCESSED) -> Path:
-    return Path(dossier) / config.BASE_DONNEES.name
-
-
-def lire_table(nom: str, dossier: Path = config.DOSSIER_PROCESSED, pharmacie: str | None = None) -> pd.DataFrame:
-    """Lit une table du schéma en étoile (base SQLite, sinon CSV).
-
-    pharmacie="PH01" : seulement les lignes de cette pharmacie (si la table a une colonne code_pharmacie).
-    """
-    base = chemin_base(dossier)
-    if base.exists():
-        with closing(sqlite3.connect(base)) as con:
-            colonnes = [c[1] for c in con.execute(f'PRAGMA table_info("{nom}")')]
-            if not colonnes:
-                raise KeyError(f"Table absente de {base} : {nom}. Relancez : python scripts/build_star.py")
-            if pharmacie and "code_pharmacie" in colonnes:
-                return pd.read_sql_query(f'SELECT * FROM "{nom}" WHERE code_pharmacie = ?', con, params=(pharmacie,))
-            return pd.read_sql_query(f'SELECT * FROM "{nom}"', con)
-    chemin = Path(dossier) / f"{nom}.csv"
-    if not chemin.exists():
-        raise FileNotFoundError(f"{base} et {chemin} introuvables. Lancez d'abord : python scripts/build_star.py")
-    t = pd.read_csv(chemin, sep=config.CSV_SEP, decimal=config.CSV_DECIMAL)
-    return t[t["code_pharmacie"] == pharmacie] if pharmacie and "code_pharmacie" in t else t
-
-
-def requete(sql: str, dossier: Path = config.DOSSIER_PROCESSED, **parametres) -> pd.DataFrame:
-    """Exécute une requête SQL sur la base et rend le résultat.
-
-    Exemple : requete("SELECT categorie, COUNT(*) AS n FROM dim_produit GROUP BY categorie")
-    Les valeurs variables se passent en paramètres nommés, jamais collées dans le texte SQL :
-      requete("SELECT * FROM fait_ventes_stock WHERE code_pharmacie = :ph AND code_produit = :code",
-              ph="PH01", code="PARA0013")
-    """
-    base = chemin_base(dossier)
-    if not base.exists():
-        raise FileNotFoundError(f"{base} introuvable. Lancez d'abord : python scripts/build_star.py")
-    with closing(sqlite3.connect(base)) as con:
-        return pd.read_sql_query(sql, con, params=parametres or None)
+def lister_pharmacies(dossier_entrepot: Path = config.DOSSIER_ENTREPOT) -> list:
+    """Les codes des pharmacies présentes dans l'entrepôt V3 (PH0000, PH0001...)."""
+    return list(adaptation_v3.lister_pharmacies(dossier_entrepot)["code_pharmacie"])
 
 
 def _en_texte(t: pd.DataFrame) -> pd.DataFrame:
@@ -109,24 +43,6 @@ def _en_texte(t: pd.DataFrame) -> pd.DataFrame:
         if pd.api.types.is_datetime64_any_dtype(t[c]):
             t[c] = t[c].dt.strftime("%Y-%m-%d %H:%M:%S" if c == "date_heure" else "%Y-%m-%d")
     return t
-
-
-def ecrire_base(tables: dict, chemin: Path = config.BASE_DONNEES) -> Path:
-    """Écrit toutes les tables dans une base SQLite neuve (remplace l'ancienne), avec leurs index."""
-    chemin = Path(chemin)
-    chemin.parent.mkdir(parents=True, exist_ok=True)
-    temporaire = chemin.with_suffix(".tmp")
-    temporaire.unlink(missing_ok=True)
-    with closing(sqlite3.connect(temporaire)) as con:
-        for nom, t in tables.items():
-            _en_texte(t).to_sql(nom, con, index=False)
-            if nom in INDEX:
-                con.execute(f'CREATE UNIQUE INDEX "ix_{nom}" ON "{nom}" ({INDEX[nom]})')
-            for k, colonnes in enumerate(INDEX_SECONDAIRES.get(nom, [])):
-                con.execute(f'CREATE INDEX "ix_{nom}_{k}" ON "{nom}" ({colonnes})')
-        con.commit()
-    temporaire.replace(chemin)          # la base n'est remplacée qu'une fois entièrement écrite
-    return chemin
 
 
 def ecrire_csv(df: pd.DataFrame, chemin: Path) -> Path:
@@ -233,12 +149,11 @@ def etoile_depuis_tables(tables: dict, pharmacie: str = config.PHARMACIE_DEFAUT)
     """Construit la vue d'une pharmacie à partir des tables du schéma (toutes pharmacies ou déjà filtrées).
 
     Les analyses ont été écrites pour un seul magasin : on leur donne les mêmes colonnes qu'avant.
-      - ventes   : promo = 0 (les données 3 pharmacies n'ont pas de promotion, seulement des TG) ;
+      - ventes   : promo = 0 (les données V3 n'ont pas de promotion, seulement des TG et des vitrines) ;
       - produits : l'assortiment de la pharmacie, prix_vente_ttc / prix_achat_ht = son dernier tarif ;
       - commandes / receptions : une « commande » = une ligne de commande (un produit), reliée à sa réception.
     """
-    if pharmacie not in config.PHARMACIES:
-        raise KeyError(f"Pharmacie inconnue : {pharmacie} (connues : {', '.join(config.PHARMACIES)})")
+    adaptation_v3.verifier_code_pharmacie(pharmacie)
     t = {nom: convertir_dates(nom, df) for nom, df in tables.items()}
 
     def de(nom):
@@ -274,20 +189,33 @@ def etoile_depuis_tables(tables: dict, pharmacie: str = config.PHARMACIE_DEFAUT)
                   commandes=commandes, receptions=receptions, pharmacie=pharmacie, nom_pharmacie=ph["nom"])
 
 
-def charger_etoile(pharmacie: str = config.PHARMACIE_DEFAUT, dossier: Path = config.DOSSIER_PROCESSED) -> Etoile:
-    """Charge la vue d'une pharmacie depuis la base (seules ses lignes sont lues)."""
-    if pharmacie not in config.PHARMACIES:
-        raise KeyError(f"Pharmacie inconnue : {pharmacie} (connues : {', '.join(config.PHARMACIES)})")
-    return etoile_depuis_tables({nom: lire_table(nom, dossier, pharmacie) for nom in TABLES_ETOILE}, pharmacie)
+def charger_etoile(pharmacie: str = config.PHARMACIE_DEFAUT, dossier_entrepot: Path = config.DOSSIER_ENTREPOT,
+                   dossier_controle: Path = config.DOSSIER_CONTROLE) -> Etoile:
+    """Charge la vue d'une pharmacie depuis la V3 (seules ses lignes sont lues)."""
+    tables = adaptation_v3.lire_tables_pharmacie(pharmacie, dossier_entrepot, dossier_controle, TABLES_ETOILE)
+    return etoile_depuis_tables(tables, pharmacie)
+
+
+def code_pharmacie(texte: str) -> str:
+    """Type argparse de l'option --pharmacie : un code PH0000 bien formé."""
+    try:
+        return adaptation_v3.verifier_code_pharmacie(texte)
+    except ValueError as erreur:
+        raise argparse.ArgumentTypeError(str(erreur)) from erreur
 
 
 def ajouter_option_pharmacie(parser, plusieurs: bool = False) -> None:
     """Ajoute l'option --pharmacie à un script (une seule, ou plusieurs avec plusieurs=True)."""
     if plusieurs:
-        parser.add_argument("--pharmacie", nargs="+", choices=config.PHARMACIES, default=list(config.PHARMACIES),
-                            help="pharmacie(s) à traiter (défaut : toutes)")
+        # Par défaut : toutes les pharmacies de l'entrepôt (liste vide si l'entrepôt n'existe pas encore).
+        try:
+            toutes = lister_pharmacies()
+        except FileNotFoundError:
+            toutes = []
+        parser.add_argument("--pharmacie", nargs="+", type=code_pharmacie, default=toutes,
+                            help="pharmacie(s) à traiter (défaut : toutes celles de l'entrepôt)")
     else:
-        parser.add_argument("--pharmacie", choices=config.PHARMACIES, default=config.PHARMACIE_DEFAUT,
+        parser.add_argument("--pharmacie", type=code_pharmacie, default=config.PHARMACIE_DEFAUT,
                             help=f"pharmacie analysée (défaut : {config.PHARMACIE_DEFAUT})")
 
 
