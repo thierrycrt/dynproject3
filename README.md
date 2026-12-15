@@ -17,6 +17,8 @@ Chaque phase ne lit que les sorties de la phase précédente. Chacune a son doss
 Une **API** (FastAPI) donne accès aux résultats pour le front Angular : voir [api/README.md](api/README.md)
 et l'étude [docs/ETUDE_API.md](docs/ETUDE_API.md). Étape 1 (lecture) ✅ ; étape 2 (lancement et suivi des phases) ✅.
 
+Un **front Angular** local lit ces résultats par l'API : voir [front_angular/README.md](front_angular/README.md).
+
 ## Démarrage rapide
 
 ```bash

@@ -1,0 +1,38 @@
+/* Couleurs communes. Série 1 = bleu de la palette de référence (testée pour le daltonisme). */
+:root {
+  --fond: #ffffff;
+  --fond-menu: #f7f7f5;
+  --texte: #191919;
+  --texte-secondaire: #666666;
+  --bordure: #d0d7de;
+  --survol: #eef3fb;
+  --serie-1: #257de0;
+  --erreur: #b42318;
+  --fond-erreur: #fdecea;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fond: #191919;
+    --fond-menu: #222222;
+    --texte: #efefef;
+    --texte-secondaire: #9c9c9c;
+    --bordure: #3a3a3a;
+    --survol: #26313f;
+    --serie-1: #338ced;
+    --erreur: #ff8a80;
+    --fond-erreur: #3b1f1f;
+  }
+}
+
+body { margin: 0; font-family: system-ui, sans-serif; background: var(--fond); color: var(--texte); }
+h1 { font-size: 1.6rem; margin-top: 0; }
+h2 { font-size: 1.2rem; margin-top: 2rem; }
+h3 { font-size: 1rem; color: var(--texte-secondaire); }
+table { border-collapse: collapse; font-size: .85rem; margin-top: .5rem; }
+th, td { border: 1px solid var(--bordure); padding: .3rem .5rem; text-align: left; }
+th { background: var(--fond-menu); }
+td { font-variant-numeric: tabular-nums; }
+details { margin: .5rem 0; }
+select, input, button { font: inherit; padding: .3rem .5rem; }
+label { display: inline-flex; gap: .4rem; align-items: center; }
