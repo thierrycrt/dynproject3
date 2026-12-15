@@ -82,6 +82,8 @@ class Injecteur:
         self.multiplicateur = multiplicateur
         self.fichiers: dict[str, FichierCsv] = {}
         self.journal: list[dict] = []
+        # Lignes déjà abîmées ou copiées : on n'y met pas une deuxième erreur.
+        self.lignes_touchees: set[int] = set()
 
     # ------------------------------------------------------------------
     # Outils
@@ -113,11 +115,17 @@ class Injecteur:
         if position is None:
             position = int(self.aleatoire.integers(len(fichier.lignes) + 1))
         fichier.lignes.insert(position, nouvelle_ligne)
+        self.toucher(nouvelle_ligne)
+
+    def toucher(self, ligne: list[str]) -> None:
+        """Marque une ligne comme déjà utilisée par une erreur."""
+        self.lignes_touchees.add(id(ligne))
 
     def modifier(self, fichier: FichierCsv, numero_ligne: int, colonne: str, nouvelle_valeur: str) -> tuple[list, list]:
         """Change une valeur et renvoie (ligne d'origine, ligne modifiée)."""
         ligne_origine = list(fichier.lignes[numero_ligne])
         fichier.lignes[numero_ligne][fichier.position(colonne)] = nouvelle_valeur
+        self.toucher(fichier.lignes[numero_ligne])
         return ligne_origine, list(fichier.lignes[numero_ligne])
 
     def lignes_au_hasard(self, fichier: FichierCsv, nombre: int, condition=None) -> list[int]:
@@ -126,7 +134,8 @@ class Injecteur:
         Les lignes de la pharmacie test PH0000 ne sont jamais abîmées : elle reste vérifiable à la main.
         """
         numeros = [numero for numero in range(len(fichier.lignes))
-                   if not any(valeur.startswith(CODE_PHARMACIE_TEST) for valeur in fichier.lignes[numero])
+                   if id(fichier.lignes[numero]) not in self.lignes_touchees
+                   and not any(valeur.startswith(CODE_PHARMACIE_TEST) for valeur in fichier.lignes[numero])
                    and (condition is None or condition(fichier.lignes[numero]))]
         nombre = min(nombre, len(numeros))
         return sorted(self.aleatoire.choice(numeros, size=nombre, replace=False).tolist()) if nombre else []
@@ -147,6 +156,7 @@ class Injecteur:
         for _repetition in range(self.nombre(40)):
             fichier = self.fichier_au_hasard("ventes", "lignes_tickets")
             numero = self.lignes_au_hasard(fichier, 1)[0]
+            self.toucher(fichier.lignes[numero])
             copie = list(fichier.lignes[numero])
             self.ajouter(fichier, copie, numero + 1)
             self.noter("DOUBLON_EXACT", "doublon", "REJETER", fichier, "ligne de vente exportée deux fois", None, copie)
@@ -156,6 +166,7 @@ class Injecteur:
         for _repetition in range(self.nombre(10)):
             fichier = self.fichier_au_hasard("ventes", "tickets")
             numero = self.lignes_au_hasard(fichier, 1)[0]
+            self.toucher(fichier.lignes[numero])
             copie = list(fichier.lignes[numero])
             heure, minute = (int(morceau) for morceau in copie[fichier.position("heure_vente")].split(":"))
             minute_decalee = min(heure * 60 + minute + int(self.aleatoire.integers(1, 30)), 19 * 60 + 59)
@@ -167,8 +178,11 @@ class Injecteur:
     def produits_recrees(self) -> None:
         """Un produit recréé sous un nouveau code, avec le même code EAN."""
         fichier = self.fichier("referentiels/produits.csv")
-        for rang, numero in enumerate(self.lignes_au_hasard(fichier, self.nombre(5))):
-            copie = list(fichier.lignes[numero])
+        # On copie d'abord les lignes : une insertion décale les numéros de ligne.
+        originaux = [fichier.lignes[numero] for numero in self.lignes_au_hasard(fichier, self.nombre(5))]
+        for rang, original in enumerate(originaux):
+            self.toucher(original)
+            copie = list(original)
             copie[fichier.position("code_produit")] = f"PARA9{rang + 1:03d}"
             copie[fichier.position("libelle")] = copie[fichier.position("libelle")].upper()
             self.ajouter(fichier, copie)
@@ -178,16 +192,20 @@ class Injecteur:
     def referentiels_en_double(self) -> None:
         """Pharmacie ou fournisseur saisi deux fois avec d'autres majuscules ou accents."""
         pharmacies = self.fichier("referentiels/pharmacies.csv")
-        for numero in self.lignes_au_hasard(pharmacies, self.nombre(2), None):
-            copie = list(pharmacies.lignes[numero])
+        originaux = [pharmacies.lignes[numero] for numero in self.lignes_au_hasard(pharmacies, self.nombre(2))]
+        for original in originaux:
+            self.toucher(original)
+            copie = list(original)
             copie[pharmacies.position("code_pharmacie")] = copie[pharmacies.position("code_pharmacie")].lower()
             copie[pharmacies.position("nom_pharmacie")] = sans_accents(copie[pharmacies.position("nom_pharmacie")]).upper()
             self.ajouter(pharmacies, copie)
             self.noter("PHARMACIE_EN_DOUBLE", "doublon", "REJETER", pharmacies,
                        "même pharmacie, code en minuscules, nom sans accents en majuscules", None, copie)
         fournisseurs = self.fichier("referentiels/fournisseurs.csv")
-        for numero in self.lignes_au_hasard(fournisseurs, self.nombre(2)):
-            copie = list(fournisseurs.lignes[numero])
+        originaux = [fournisseurs.lignes[numero] for numero in self.lignes_au_hasard(fournisseurs, self.nombre(2))]
+        for original in originaux:
+            self.toucher(original)
+            copie = list(original)
             copie[fournisseurs.position("raison_sociale")] = sans_accents(copie[fournisseurs.position("raison_sociale")]).lower() + " "
             self.ajouter(fournisseurs, copie)
             self.noter("FOURNISSEUR_EN_DOUBLE", "doublon", "REJETER", fournisseurs,
@@ -205,6 +223,7 @@ class Injecteur:
             for _repetition in range(self.nombre(nombre_de_base)):
                 fichier = self.fichier_au_hasard("ventes", "lignes_tickets")
                 numero = self.lignes_au_hasard(fichier, 1)[0]
+                self.toucher(fichier.lignes[numero])
                 copie = list(fichier.lignes[numero])
                 copie[fichier.position("numero_ligne")] = "99"
                 copie[fichier.position(colonne)] = valeur
@@ -214,8 +233,10 @@ class Injecteur:
     def ean_invalides(self) -> None:
         """Produits ajoutés avec un code EAN dont la clé de contrôle est fausse."""
         fichier = self.fichier("referentiels/produits.csv")
-        for rang, numero in enumerate(self.lignes_au_hasard(fichier, self.nombre(5))):
-            copie = list(fichier.lignes[numero])
+        originaux = [fichier.lignes[numero] for numero in self.lignes_au_hasard(fichier, self.nombre(5))]
+        for rang, original in enumerate(originaux):
+            self.toucher(original)
+            copie = list(original)
             ean = copie[fichier.position("code_ean13")]
             cle_fausse = str((int(ean[-1]) + 1 + int(self.aleatoire.integers(8))) % 10)
             copie[fichier.position("code_produit")] = f"PARA8{rang + 1:03d}"

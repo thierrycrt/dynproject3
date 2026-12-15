@@ -1,9 +1,11 @@
-# Services du projet. Pour l'instant : la phase 0.
-# Les phases 1, 2 et 3 seront ajoutées ici.
+# Services du projet. Les phases 2 et 3 seront ajoutées ici.
 #
-#   docker compose run --rm phase0                              # construit data/brut
-#   docker compose run --rm phase0 --sortie /app/data/brut --remplacer
-#   docker compose run --rm --entrypoint python phase0 -m pytest  # lance les tests
+#   docker compose run --rm phase0                                  # construit data/brut
+#   docker compose run --rm phase0 --sortie /app/data/brut --remplacer --erreurs
+#   docker compose run --rm phase1                                  # contrôle data/brut -> data/controle
+#   docker compose run --rm phase1 --source /app/data/brut --sortie /app/data/controle --remplacer
+#   docker compose run --rm --entrypoint python phase0 -m pytest      # tests de la phase 0
+#   docker compose run --rm --entrypoint python phase1 -m pytest      # tests de la phase 1
 
 services:
   phase0:
@@ -13,4 +15,13 @@ services:
       # Le dossier data/ du projet est partagé avec le conteneur.
       - ./data:/app/data
     # Le conteneur n'a pas besoin du réseau.
+    network_mode: none
+
+  phase1:
+    build:
+      context: .
+      dockerfile: phase1_extraction_controle/Dockerfile
+    image: dynproject3-phase1
+    volumes:
+      - ./data:/app/data
     network_mode: none
