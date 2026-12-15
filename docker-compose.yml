@@ -69,8 +69,8 @@ services:
     image: dynproject3-api
     environment:
       # Les clés viennent de l'environnement de l'ordinateur (jamais écrites dans le dépôt).
-      - DYNPROJECT_API_CLES
-      - DYNPROJECT_API_ORIGINES
+      - DYNPROJECT_API_CLES=${DYNPROJECT_API_CLES:?définis DYNPROJECT_API_CLES (voir api/README.md)}
+      - DYNPROJECT_API_ORIGINES=${DYNPROJECT_API_ORIGINES:-http://localhost:4200}
     volumes:
       - ./data:/app/data
     ports:

@@ -5,23 +5,125 @@ et de **lancer** ces phases puis de suivre leur exécution (étape 2). Conceptio
 
 ## Lancer
 
-Depuis la racine du dépôt. La base `data/dynproject3.duckdb` peut être construite par l'API elle-même (route `/chaine/executions`).
+Depuis la racine du dépôt :
 
 ```bash
 pip install -r api/requirements.txt
-python -m pytest api                                   # tests (environ 10 s)
-
-# 1. Créer les clés (une fois) : nom:role:cle, séparés par des virgules
-export DYNPROJECT_API_CLES="thierry:execution:$(python -c 'import secrets; print(secrets.token_urlsafe(32))'),front:lecture:$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
-echo $DYNPROJECT_API_CLES                              # noter les clés
-
-# 2. Lancer : http://127.0.0.1:8000/docs
-python -m api.lancer_api
+python -m pytest api                 # tests (environ 10 s)
 ```
 
-Sous Windows (PowerShell) : `$env:DYNPROJECT_API_CLES = "thierry:execution:<clé>,front:lecture:<clé>"`.
+Puis créer les clés (section suivante), et lancer :
 
-Dans Swagger (`/docs`), bouton **Authorize** : coller la clé. Depuis Angular, envoyer l'en-tête `X-API-Key`.
+```bash
+python -m api.lancer_api             # puis ouvrir http://127.0.0.1:8000/docs
+```
+
+La base `data/dynproject3.duckdb` peut être construite par l'API elle-même (route `/chaine/executions`).
+
+## Les clés API, pas à pas
+
+### À quoi servent-elles ?
+
+Chaque appel à l'API (sauf `/sante`) doit présenter une **clé** : un long mot de passe aléatoire.
+Sans clé valable, l'API répond `401`. Chaque clé a :
+
+* un **nom** : il apparaît dans le journal d'audit (qui a fait quoi) ;
+* un **rôle** : `lecture` (lire les résultats) ou `execution` (lire **et** lancer les phases).
+
+Exemple : une clé `thierry` en `execution` pour toi, une clé `front` en `lecture` pour l'application Angular.
+
+### Étape 1 — Générer une clé
+
+Cette commande fonctionne sous Linux et sous Windows. Elle affiche une clé aléatoire de 43 caractères :
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+Lance-la **une fois par clé** (deux fois pour deux clés) et garde les résultats de côté.
+Exemple de résultat : `q3Zr8VtLm0Xk2yP9wA7sD4fG1hJ6kL5zX8cV3bN0mQe`.
+
+### Étape 2 — Déclarer les clés
+
+L'API lit les clés dans la variable d'environnement `DYNPROJECT_API_CLES`, au format :
+
+```
+nom:role:cle,nom:role:cle
+```
+
+Deux-points entre le nom, le rôle et la clé ; une virgule entre deux clés ; aucun espace.
+
+**Linux (pour la session en cours) :**
+
+```bash
+export DYNPROJECT_API_CLES="thierry:execution:<clé n°1>,front:lecture:<clé n°2>"
+```
+
+Pour ne pas la retaper à chaque fois : ajouter cette ligne à la fin du fichier `~/.bashrc`, puis ouvrir un nouveau terminal.
+
+**Windows, PowerShell (pour la session en cours) :**
+
+```powershell
+$env:DYNPROJECT_API_CLES = "thierry:execution:<clé n°1>,front:lecture:<clé n°2>"
+```
+
+Pour la garder de façon permanente (pour ton compte Windows), puis fermer et rouvrir PowerShell :
+
+```powershell
+[Environment]::SetEnvironmentVariable("DYNPROJECT_API_CLES", "thierry:execution:<clé n°1>,front:lecture:<clé n°2>", "User")
+```
+
+Au lancement, l'API vérifie les clés et s'arrête avec un message clair si une clé est mal écrite :
+nom avec des espaces, rôle inconnu, clé de moins de 16 caractères, même clé pour deux noms, ou variable absente.
+
+### Étape 3 — Utiliser une clé
+
+La clé s'envoie dans l'en-tête HTTP **`X-API-Key`**.
+
+**Dans Swagger** (http://127.0.0.1:8000/docs) : bouton **Authorize** en haut à droite, coller la clé, **Authorize**.
+Toutes les routes essayées ensuite l'utilisent.
+
+**En ligne de commande** (Linux, ou Windows avec `curl.exe`) :
+
+```bash
+curl -H "X-API-Key: <clé n°2>" http://127.0.0.1:8000/api/v1/ventes/indicateurs
+curl -X POST -H "X-API-Key: <clé n°1>" http://127.0.0.1:8000/api/v1/phases/2/executions
+```
+
+**Depuis Angular** : ajouter l'en-tête à chaque appel, par exemple avec un intercepteur :
+
+```typescript
+export const cleApiInterceptor: HttpInterceptorFn = (requete, suivant) =>
+  suivant(requete.clone({ setHeaders: { 'X-API-Key': environment.cleApi } }));
+```
+
+La clé se met dans le fichier d'environnement Angular, qui ne doit pas être enregistré dans git.
+
+**Avec Docker** : `docker compose up api` reprend la variable `DYNPROJECT_API_CLES` du terminal où on lance la commande.
+On peut aussi l'écrire dans un fichier `.env` à la racine du dépôt (`DYNPROJECT_API_CLES=...`) :
+ce fichier est ignoré par git.
+
+### Ce qu'il ne faut jamais faire
+
+* Écrire une clé dans le code, dans un fichier suivi par git, ou dans un message.
+* Donner la clé `execution` au front si celui-ci n'a besoin que de lire.
+* Réutiliser la même clé pour deux personnes : le journal d'audit ne saurait plus qui a fait quoi.
+
+### Changer ou retirer une clé
+
+Générer une nouvelle clé (étape 1), remplacer l'ancienne dans `DYNPROJECT_API_CLES` (étape 2), puis **relancer l'API**.
+L'ancienne clé ne marche plus aussitôt. Pour retirer l'accès de quelqu'un, enlever simplement sa partie `nom:role:cle`.
+
+### Que répond l'API ?
+
+| Situation | Réponse |
+|---|---|
+| pas de clé, ou clé inconnue | `401 Non authentifié` |
+| clé `lecture` sur une route de lancement ou sur `/audit` | `403 Accès refusé` |
+| clé valable | la réponse normale |
+
+Chaque refus est noté dans `data/api/journal_audit.jsonl`, avec le nom (si la clé est connue), la route et l'heure.
+La clé elle-même n'y est jamais écrite.
 
 ## Routes
 
