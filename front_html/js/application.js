@@ -20,6 +20,8 @@ const PAGES = {
 // Filtres partagés par les pages. Liste vide = toutes les pharmacies réelles ; mois vides = toute la période.
 const filtres = { pharmacies: [], moisDebut: '', moisFin: '' };
 let listesPourFiltres = null;     // pharmacies et mois, lus une seule fois
+// True si l'API tourne en local sans clé (python -m api.lancer_api --sans-cle) : pas d'écran de connexion.
+let modeSansCle = false;
 
 const menu = document.getElementById('menu');
 const contenu = document.getElementById('contenu');
@@ -71,6 +73,10 @@ function afficherConnexion(message = '') {
 function afficherMenu(pageActive) {
   const liens = Object.entries(PAGES).map(([adresse, page]) =>
     element('a', { texte: page.titre, classe: adresse === pageActive ? 'actif' : '', attributs: { href: `#${adresse}` } }));
+  if (modeSansCle) {
+    menu.replaceChildren(...liens, element('p', { classe: 'note', texte: 'Mode local, sans clé.' }));
+    return;
+  }
   const deconnexion = element('button', { texte: 'Se déconnecter', attributs: { type: 'button' } });
   deconnexion.addEventListener('click', () => { effacerCle(); afficherConnexion(); });
   menu.replaceChildren(...liens, deconnexion);
@@ -142,8 +148,16 @@ async function afficherPage() {
   }
 }
 
-function demarrer() {
-  if (lireCle()) {
+async function demarrer() {
+  // L'API dit si une clé est nécessaire (route /sante, lisible sans clé).
+  try {
+    const sante = await lire('/sante', {}, null);
+    modeSansCle = sante.cleObligatoire === false;
+  } catch (erreur) {
+    contenu.replaceChildren(element('h1', { texte: 'dynproject3' }), messageErreur(erreur));
+    return;
+  }
+  if (modeSansCle || lireCle()) {
     afficherPage();
   } else {
     afficherConnexion();
@@ -152,5 +166,5 @@ function demarrer() {
 
 // L'API a refusé la clé (401) : retour à la connexion.
 window.addEventListener('cle-refusee', () => afficherConnexion("Clé refusée par l'API : reconnecte-toi."));
-window.addEventListener('hashchange', () => { if (lireCle()) afficherPage(); });
+window.addEventListener('hashchange', () => { if (modeSansCle || lireCle()) afficherPage(); });
 demarrer();

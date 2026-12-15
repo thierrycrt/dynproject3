@@ -128,3 +128,52 @@ def test_front_angular_sans_code_dangereux():
         texte = fichier.read_text(encoding="utf-8")
         for motif in interdits:
             assert not re.search(motif, texte), f"{motif} trouvé dans {fichier.name}"
+
+
+# --- Mode local sans clé ------------------------------------------------------------
+@pytest.fixture(scope="module")
+def client_sans_cle(dossier_donnees):
+    from dataclasses import replace
+    return TestClient(creer_application(replace(creer_reglages(dossier_donnees), sans_cle=True)))
+
+
+def test_sans_cle_les_routes_repondent(client_sans_cle):
+    assert client_sans_cle.get("/api/v1/sante").json()["cleObligatoire"] is False
+    assert client_sans_cle.get("/api/v1/ventes/indicateurs").status_code == 200
+    assert client_sans_cle.get("/api/v1/audit").status_code == 200
+
+
+def test_sans_cle_les_actions_sont_notees_au_nom_local(client_sans_cle):
+    import time
+    reponse = client_sans_cle.post("/api/v1/phases/1/executions", json={"dateExtraction": "2026-01-15"})
+    assert reponse.status_code == 202
+    assert reponse.json()["utilisateur"] == "local"
+    identifiant = reponse.json()["identifiant"]
+    for _tentative in range(600):
+        if client_sans_cle.get(f"/api/v1/executions/{identifiant}").json()["statut"] != "EN_COURS":
+            break
+        time.sleep(0.1)
+    audit = client_sans_cle.get("/api/v1/audit", params={"nombre": 5}).json()
+    assert any(evenement["identifiantExecution"] == identifiant and evenement["utilisateur"] == "local"
+               for evenement in audit)
+
+
+def test_par_defaut_la_cle_reste_obligatoire(client):
+    assert client.get("/api/v1/sante").json()["cleObligatoire"] is True
+    assert client.get("/api/v1/ventes/indicateurs").status_code == 401
+
+
+def test_sans_cle_seulement_par_option_explicite():
+    from api.reglages import reglages_depuis_environnement
+    import os
+    ancienne = os.environ.pop("DYNPROJECT_API_CLES", None)
+    try:
+        with pytest.raises(SystemExit, match="--sans-cle"):
+            reglages_depuis_environnement()
+        assert reglages_depuis_environnement(sans_cle=True).sans_cle is True
+    finally:
+        if ancienne is not None:
+            os.environ["DYNPROJECT_API_CLES"] = ancienne
+    texte = (DOSSIER_API / "lancer_api.py").read_text(encoding="utf-8")
+    assert "reglages_depuis_environnement()" in texte.split("def application_depuis_environnement")[1].split("def main")[0], \
+        "Docker doit garder les clés obligatoires"

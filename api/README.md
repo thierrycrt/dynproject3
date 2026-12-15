@@ -12,11 +12,20 @@ pip install -r api/requirements.txt
 python -m pytest api                 # tests (environ 10 s)
 ```
 
-Puis créer les clés (section suivante), et lancer :
+Deux façons de lancer :
 
 ```bash
-python -m api.lancer_api             # puis ouvrir http://127.0.0.1:8000/docs
+# Seul sur ton ordinateur, sans clé (le plus simple pour travailler en local) :
+python -m api.lancer_api --sans-cle  # puis ouvrir http://127.0.0.1:8000/docs
+
+# Avec des clés (pour le front Angular, une démo, ou si quelqu'un d'autre utilise l'API) :
+python -m api.lancer_api             # créer d'abord les clés : section « Les clés API, pas à pas »
 ```
+
+**Mode `--sans-cle`** : aucune clé n'est demandée et toutes les routes sont ouvertes (lecture et lancement des phases).
+L'API n'écoute que ton ordinateur (`127.0.0.1`) ; chaque action est notée au nom de `local` dans le journal d'audit.
+Ce mode ne s'active qu'avec l'option : sans elle, et dans Docker, les clés restent obligatoires.
+`GET /api/v1/sante` indique `"cleObligatoire": false` dans ce mode.
 
 L'API sert aussi le **front HTML simple** sur http://127.0.0.1:8000/ (voir [front_html/README.md](../front_html/README.md)).
 

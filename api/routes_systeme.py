@@ -22,8 +22,8 @@ PREUVES_DES_PHASES = {
 
 
 @routeur.get("/sante", response_model=schemas.Sante, summary="L'API répond (sans clé)")
-def sante():
-    return {"statut": "ok", "version": VERSION_API}
+def sante(requete: Request):
+    return {"statut": "ok", "version": VERSION_API, "cle_obligatoire": not requete.app.state.reglages.sans_cle}
 
 
 @routeur.get("/etat", response_model=list[schemas.EtatPhase], summary="Résultats disponibles pour chaque phase")

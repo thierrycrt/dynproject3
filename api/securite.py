@@ -40,6 +40,9 @@ def exiger_role(role_demande: str):
 
     def verifier(requete: Request, valeur_recue: str | None = Security(lecteur_entete)) -> Utilisateur:
         reglages = requete.app.state.reglages
+        if reglages.sans_cle:
+            # Mode local sans clé : tout est permis, au nom de « local » (visible dans le journal d'audit).
+            return Utilisateur("local", "execution")
         journal = requete.app.state.journal_audit
         adresse = requete.client.host if requete.client else None
         utilisateur = trouver_cle(valeur_recue, reglages.cles)

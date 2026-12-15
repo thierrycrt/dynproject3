@@ -8,17 +8,19 @@ effet des têtes de gondole, achats et stock, qualité des données, état des p
 
 Le front est servi par l'API elle-même. Depuis la racine du dépôt :
 
-1. Déclarer les clés API (une fois ; voir [api/README.md](../api/README.md), « Les clés API, pas à pas »).
-2. Lancer l'API :
+**En local, sans clé (le plus simple) :**
 
-   ```bash
-   python -m api.lancer_api
-   ```
+```bash
+python -m api.lancer_api --sans-cle
+```
 
-3. Ouvrir **http://127.0.0.1:8000/** dans le navigateur (on arrive sur `/front/`).
-4. Coller une clé (une clé de **lecture** suffit), puis « Se connecter ».
+Puis ouvrir **http://127.0.0.1:8000/** : les pages s'affichent directement, sans écran de connexion
+(le menu indique « Mode local, sans clé »).
 
-C'est tout : la même commande sert l'API et les pages.
+**Avec des clés :** déclarer les clés (voir [api/README.md](../api/README.md), « Les clés API, pas à pas »),
+lancer `python -m api.lancer_api`, ouvrir http://127.0.0.1:8000/ et coller une clé (une clé de **lecture** suffit).
+
+Dans les deux cas, la même commande sert l'API et les pages.
 
 ## Les pages
 

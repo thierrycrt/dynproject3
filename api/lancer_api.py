@@ -6,6 +6,9 @@ Exemple (depuis la racine du dépôt) :
     python -m api.lancer_api
 Puis ouvrir http://127.0.0.1:8000/docs
 
+Sans clé, pour travailler seul sur son ordinateur :
+    python -m api.lancer_api --sans-cle
+
 L'API n'écoute que l'ordinateur local (127.0.0.1) : elle n'est pas accessible depuis le réseau.
 """
 from __future__ import annotations
@@ -29,10 +32,16 @@ def application_depuis_environnement():
 def main(arguments: list[str] | None = None) -> int:
     lecteur = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     lecteur.add_argument("--port", type=int, default=8000, help="port (défaut 8000)")
+    lecteur.add_argument("--sans-cle", action="store_true",
+                         help="aucune clé demandée : seulement pour un usage local, seul sur son ordinateur")
     options = lecteur.parse_args(arguments)
     if not 1024 <= options.port <= 65535:
         raise SystemExit("Le port doit être entre 1024 et 65535.")
-    uvicorn.run(application_depuis_environnement(), host=ADRESSE_LOCALE, port=options.port, server_header=False)
+    if options.sans_cle:
+        print("ATTENTION : API sans clé. Accessible seulement depuis cet ordinateur (127.0.0.1). "
+              "Les actions sont notées au nom de « local ».")
+    application = creer_application(reglages_depuis_environnement(sans_cle=options.sans_cle))
+    uvicorn.run(application, host=ADRESSE_LOCALE, port=options.port, server_header=False)
     return 0
 
 

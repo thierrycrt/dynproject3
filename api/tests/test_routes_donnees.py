@@ -23,7 +23,7 @@ def test_chaque_route_repond(client, lecture, route):
 
 
 def test_sante_sans_cle(client):
-    assert client.get("/api/v1/sante").json() == {"statut": "ok", "version": "1.0.0"}
+    assert client.get("/api/v1/sante").json() == {"statut": "ok", "version": "1.0.0", "cleObligatoire": True}
 
 
 def test_champs_en_camel_case_pour_angular(client, lecture):

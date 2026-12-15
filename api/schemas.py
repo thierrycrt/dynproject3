@@ -29,6 +29,7 @@ class Probleme(ModeleApi):
 class Sante(ModeleApi):
     statut: str
     version: str
+    cle_obligatoire: bool       # False en mode local sans clé : le front n'affiche pas la connexion
 
 
 class EtatPhase(ModeleApi):

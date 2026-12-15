@@ -8,6 +8,9 @@ Variables :
   DYNPROJECT_API_ORIGINES sites autorisés à appeler l'API depuis un navigateur (défaut : http://localhost:4200)
 
 Les clés ne sont jamais écrites dans le dépôt ni dans le journal.
+
+Mode « sans clé » (option --sans-cle de lancer_api.py) : pour travailler seul sur son ordinateur.
+L'API n'écoute alors que 127.0.0.1 ; chaque appel est noté au nom de « local ».
 """
 from __future__ import annotations
 
@@ -35,6 +38,7 @@ class Reglages:
     cles: tuple[Cle, ...]
     origines_autorisees: tuple[str, ...] = ("http://localhost:4200",)
     lignes_max_par_page: int = 500
+    sans_cle: bool = False      # True : aucune clé demandée (usage local uniquement)
     noms_dossiers: dict = field(default_factory=lambda: {
         "brut": "brut", "controle": "controle", "entrepot": "entrepot", "api": "api"})
 
@@ -71,11 +75,12 @@ def lire_cles(texte: str) -> tuple[Cle, ...]:
     return tuple(cles)
 
 
-def reglages_depuis_environnement() -> Reglages:
+def reglages_depuis_environnement(sans_cle: bool = False) -> Reglages:
     dossier = Path(os.environ.get("DYNPROJECT_DONNEES", DOSSIER_PROJET / "data")).resolve()
     cles = lire_cles(os.environ.get("DYNPROJECT_API_CLES", ""))
-    if not cles:
-        raise SystemExit("Aucune clé : définis DYNPROJECT_API_CLES (voir api/README.md).")
+    if not cles and not sans_cle:
+        raise SystemExit("Aucune clé : définis DYNPROJECT_API_CLES (voir api/README.md), "
+                         "ou lance l'API en local avec --sans-cle.")
     origines = tuple(filter(None, (origine.strip() for origine in
                                    os.environ.get("DYNPROJECT_API_ORIGINES", "http://localhost:4200").split(","))))
-    return Reglages(dossier_donnees=dossier, cles=cles, origines_autorisees=origines)
+    return Reglages(dossier_donnees=dossier, cles=cles, origines_autorisees=origines, sans_cle=sans_cle)
