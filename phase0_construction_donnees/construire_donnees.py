@@ -24,6 +24,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from construction.ecriture import SOUS_DOSSIERS_AUTORISES  # noqa: E402
+from construction.erreurs import FICHIER_JOURNAL, injecter_erreurs  # noqa: E402
 from construction.orchestration import construire_jeu_de_donnees  # noqa: E402
 from construction.parametres import Parametres  # noqa: E402
 
@@ -64,6 +65,8 @@ def lire_arguments(arguments: list[str] | None) -> argparse.Namespace:
     lecteur.add_argument("--graine", type=int, default=42, help="même graine = mêmes fichiers")
     lecteur.add_argument("--sans-pharmacie-test", action="store_true")
     lecteur.add_argument("--remplacer", action="store_true", help="reconstruire un jeu existant")
+    lecteur.add_argument("--erreurs", type=float, nargs="?", const=1.0, default=None, metavar="MULTIPLICATEUR",
+                         help="ajoute des erreurs réalistes pour tester la phase 1 (1 = taux normal, 2 = double)")
     return lecteur.parse_args(arguments)
 
 
@@ -76,8 +79,13 @@ def main(arguments: list[str] | None = None) -> int:
             graine_aleatoire=options.graine, avec_pharmacie_test=not options.sans_pharmacie_test)
     except ValueError as erreur:
         raise SystemExit(f"Paramètre invalide : {erreur}")
+    if options.erreurs is not None and not 0 < options.erreurs <= 20:
+        raise SystemExit("Paramètre invalide : --erreurs doit être entre 0 et 20")
     preparer_dossier_sortie(options.sortie, options.remplacer)
     resume = construire_jeu_de_donnees(parametres, options.sortie)
+    if options.erreurs is not None:
+        journal = injecter_erreurs(options.sortie, options.erreurs, options.graine)
+        print(f"Erreurs injectées : {len(journal)} (liste : _verite_terrain/{FICHIER_JOURNAL})")
     print(f"Terminé en {resume['duree_secondes']} s : {options.sortie.resolve()}")
     return 0
 

@@ -9,7 +9,7 @@ Chaque phase ne lit que les sorties de la phase précédente. Chacune a son doss
 
 | Phase | Dossier | Rôle | État |
 |---|---|---|---|
-| 0 | `phase0_construction_donnees/` | Construit des données réalistes (ventes, stock, commandes, unités gratuites, têtes de gondole) | ✅ |
+| 0 | `phase0_construction_donnees/` | Construit des données réalistes (ventes, stock, commandes, unités gratuites, têtes de gondole), avec ou sans erreurs injectées | ✅ |
 | 1 | — | Extraction et contrôle : valeurs manquantes, doublons, casse, règles métier, quarantaine | à faire |
 | 2 | — | Transformation : schéma en étoile, puis modèles d'analyse | à faire |
 | 3 | — | Chargement en base et affichage | à faire |
@@ -23,7 +23,8 @@ python -m venv .venv
 source .venv/bin/activate                 # Windows : .venv\Scripts\activate
 pip install -r phase0_construction_donnees/requirements.txt
 python -m pytest phase0_construction_donnees
-python phase0_construction_donnees/construire_donnees.py --sortie data/brut
+python phase0_construction_donnees/construire_donnees.py --sortie data/brut            # jeu propre
+python phase0_construction_donnees/construire_donnees.py --sortie data/brut_erreurs --erreurs   # avec erreurs pour la phase 1
 ```
 
 Ou avec Docker : `mkdir data`, puis `docker compose run --rm phase0`.

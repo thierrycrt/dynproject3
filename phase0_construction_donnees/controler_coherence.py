@@ -153,6 +153,10 @@ def main(arguments: list[str] | None = None) -> int:
     options = lecteur.parse_args(arguments)
     if not (options.donnees / "manifeste.json").is_file():
         raise SystemExit(f"{options.donnees} ne contient pas de jeu construit par la phase 0.")
+    if (options.donnees / "_verite_terrain" / "erreurs_injectees.csv").exists():
+        print("Ce jeu contient des erreurs injectées : ces contrôles ne valent que pour un jeu propre.")
+        print("Le nettoyage est le rôle de la phase 1.")
+        return 2
     erreurs = controler(options.donnees)
     for erreur in erreurs:
         print("ERREUR", erreur)
