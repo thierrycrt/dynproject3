@@ -14,8 +14,8 @@ Dates testées : tous les trimestres, un an après le début des données. La m�
 les deux méthodes sont testées aux mêmes dates pour être comparables.
 
 Usage :
-  python scripts/backtest_rupture.py                         (PH01, compare les deux méthodes de demande)
-  python scripts/backtest_rupture.py --pharmacie PH02 --methode ml --simulations 500
+  python scripts/backtest_rupture.py                         (PH0001, compare les deux méthodes de demande)
+  python scripts/backtest_rupture.py --pharmacie PH0002 --methode ml --simulations 500
 """
 import argparse
 import sys

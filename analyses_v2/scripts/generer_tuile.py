@@ -1,18 +1,18 @@
-"""Tuile HTML « Couverture produits à risque » de la page d'accueil, écrite dans out/.
+"""Tuile HTML « Couverture produits à risque » de la page d'accueil, écrite dans data/analyses_v2/.
 
-Lit les résultats de scripts/risque_rupture.py (out/rupture/) et remplit le modèle
+Lit les résultats de scripts/risque_rupture.py (data/analyses_v2/rupture/) et remplit le modèle
 src/dynproject/templates/tuile.html.j2. Le script ne contient ni calcul ni HTML :
 la sélection est dans rupture.py, la mise en page dans pages.py et le modèle.
 
 La tuile ne montre que des produits encore en stock : les produits déjà en rupture sont
 seulement comptés (dans le sous-titre).
 
-Un fichier par pharmacie : out/tuile_couverture_<code>_<nom de la pharmacie>.html
+Un fichier par pharmacie : data/analyses_v2/tuile_couverture_<code>_<nom de la pharmacie>.html
 
 Usage :
-  python scripts/generer_tuile.py --ouvrir                              (PH01)
-  python scripts/generer_tuile.py --pharmacie PH02 --top 8 --horizon 30 --ouvrir
-  python scripts/generer_tuile.py --pharmacie PH03 --calculer --ouvrir  (relance d'abord le calcul du risque)
+  python scripts/generer_tuile.py --ouvrir                              (PH0001)
+  python scripts/generer_tuile.py --pharmacie PH0002 --top 8 --horizon 30 --ouvrir
+  python scripts/generer_tuile.py --pharmacie PH0000 --calculer --ouvrir  (relance d'abord le calcul du risque)
 """
 import argparse
 import json
@@ -49,7 +49,7 @@ def main() -> None:
     p.add_argument("--horizon", type=int, choices=rupture.HORIZONS, default=15,
                    help="horizon du risque, en jours (défaut : 15)")
     p.add_argument("--calculer", action="store_true",
-                   help="recalcule le risque au lieu de lire out/rupture/ (sans réécrire ces fichiers)")
+                   help="recalcule le risque au lieu de lire data/analyses_v2/rupture/ (sans réécrire ces fichiers)")
     p.add_argument("--ouvrir", action="store_true", help="ouvre la tuile dans le navigateur")
     ajouter_option_pharmacie(p)
     args = p.parse_args()

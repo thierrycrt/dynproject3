@@ -5,14 +5,14 @@ Les produits déjà en rupture sont exclus du calcul : ils sont seulement compt�
 Demande prévue : --methode simple (défaut, niveau récent x saisonnalité) ou --methode ml
 (le modèle de prevision.py). Le backtest montre que ml ne fait pas mieux ici : voir rupture.py.
 
-Écrit dans out/rupture/, un fichier par pharmacie (<code>_<nom>, ex. PH01_Pharmacie_du_Centre) :
+Écrit dans data/analyses_v2/rupture/, un fichier par pharmacie (<code>_<nom>, ex. PH0001_Pharmacie_des_Écoles) :
   risques_rupture_<code>_<nom>.csv          1 ligne par produit en stock, du plus au moins risqué
   risques_rupture_tuiles_<code>_<nom>.json  les compteurs des tuiles de la page d'accueil
 
 Usage :
-  python scripts/risque_rupture.py                                  (PH01)
-  python scripts/risque_rupture.py --pharmacie PH02 --date-ref 2026-11-16 --simulations 5000
-  python scripts/risque_rupture.py --pharmacie PH03 --methode ml
+  python scripts/risque_rupture.py                                  (PH0001)
+  python scripts/risque_rupture.py --pharmacie PH0002 --date-ref 2026-09-07 --simulations 5000
+  python scripts/risque_rupture.py --pharmacie PH0000 --methode ml
 """
 import argparse
 import json

@@ -127,7 +127,10 @@ def demande_simple(d: Donnees, date_ref: pd.Timestamp) -> dict:
         # erreur d'une prévision « niveau glissant x saison » sur l'historique
         prev = g["desais"].shift(1).rolling(SEMAINES_NIVEAU).mean() * g["idx"]
         sigma = max((g["demande"] - prev).dropna().std(), 0.15 * niveau)   # plancher de prudence
-        res[code] = (niveau * idx_saison.loc[g["categorie"].iloc[0], semaines].to_numpy() / 7, sigma)
+        moy_j = niveau * idx_saison.loc[g["categorie"].iloc[0], semaines].to_numpy() / 7
+        # Adaptation V3 : un petit vendeur peut n'avoir rien vendu ces dernières semaines (niveau = 0).
+        # Comme la méthode ml, on garde un plancher de 0,01 par jour (sinon la loi Gamma n'est pas définie).
+        res[code] = (np.maximum(moy_j, 0.01), max(sigma, 0.1))
     return res
 
 

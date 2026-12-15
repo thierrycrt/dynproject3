@@ -3,12 +3,12 @@
 La page contient les indicateurs cumulés, un graphique en barres par produit (vendu vs référence
 sans écran), l'occupation semaine par semaine, le tableau des diffusions et des points d'attention.
 
-Un fichier par pharmacie : out/fiche_<emplacement>_<code>_<nom de la pharmacie>.html
+Un fichier par pharmacie : data/analyses_v2/fiche_<emplacement>_<code>_<nom de la pharmacie>.html
 
 Usage :
-  python scripts/moy_fiche_emplacement.py --liste                 (têtes de gondole de PH01)
-  python scripts/moy_fiche_emplacement.py --pharmacie PH02 --emplacement TG10 --ouvrir
-  python scripts/moy_fiche_emplacement.py --pharmacie PH03 --tous (une page par tête de gondole)
+  python scripts/moy_fiche_emplacement.py --liste                 (têtes de gondole de PH0001)
+  python scripts/moy_fiche_emplacement.py --pharmacie PH0002 --emplacement TG01 --ouvrir
+  python scripts/moy_fiche_emplacement.py --pharmacie PH0000 --tous (une page par tête de gondole)
 """
 import argparse
 import sys

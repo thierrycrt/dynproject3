@@ -7,9 +7,9 @@ Seule la lecture change : au lieu de la base SQLite de la V2, on lit
     stock initial, dotations.
 
 Différences avec la V2, à connaître :
-  - la V3 ne note pas les ventes perdues au comptoir : demande = ventes, ventes_perdues = 0 ;
   - le stock de chaque semaine est recalculé : stock initial + entrées - ventes - démarque ;
-  - une semaine « en rupture » est une semaine qui finit avec un stock à 0 ;
+  - les ventes perdues viennent des manquants notés au comptoir (fait_manquants) :
+    demande = ventes + manquants, et une semaine « en rupture » a au moins un manquant (comme en V2) ;
   - les lignes de commande d'un même produit, la même semaine, sont regroupées en une seule commande
     (la V2 n'en avait qu'une par semaine) ;
   - seules les semaines complètes (du lundi au samedi) sont gardées.
@@ -30,7 +30,7 @@ TYPES_EMPLACEMENT = {"TETE_DE_GONDOLE": "Tête de gondole", "VITRINE": "Vitrine"
 
 # Tables de l'entrepôt (phase 2) et de la phase 1 utilisées ici.
 TABLES_ENTREPOT = ["dim_pharmacie", "dim_produit", "dim_fournisseur", "dim_emplacement",
-                   "fait_lignes_ventes", "fait_achats", "fait_demarque", "fait_diffusions"]
+                   "fait_lignes_ventes", "fait_achats", "fait_demarque", "fait_diffusions", "fait_manquants"]
 TABLES_CONTROLE = ["assortiment", "tarifs_vente", "stock_initial", "dotations_gratuites"]
 # Tables lues en entier : elles n'ont pas de colonne code_pharmacie.
 TABLES_SANS_PHARMACIE = ["dim_produit", "dim_fournisseur"]
@@ -226,6 +226,11 @@ REQUETES = {
                    SUM(quantite) AS qte_vendue, SUM(montant_ttc) AS ca_ttc, SUM(montant_ht) AS ca_ht
             FROM fait_lignes_ventes WHERE code_pharmacie = $pharmacie GROUP BY ALL
         ),
+        manquants AS (
+            SELECT code_produit, DATE_TRUNC('week', date_manquant)::DATE AS semaine,
+                   SUM(quantite_non_servie) AS ventes_perdues
+            FROM fait_manquants WHERE code_pharmacie = $pharmacie GROUP BY ALL
+        ),
         entrees AS (
             -- Unités reçues : commandes (avec unités gratuites) et dotations des laboratoires.
             SELECT code_produit, DATE_TRUNC('week', date_reception)::DATE AS semaine,
@@ -260,6 +265,7 @@ REQUETES = {
         semaines_completes AS (
             SELECT grille.code_produit, grille.semaine,
                    COALESCE(ventes.qte_vendue, 0)              AS qte_vendue,
+                   COALESCE(manquants.ventes_perdues, 0)       AS ventes_perdues,
                    ROUND(COALESCE(ventes.ca_ttc, 0), 2)         AS ca_ttc,
                    ROUND(COALESCE(ventes.ca_ht, 0), 2)          AS ca_ht,
                    COALESCE(entrees_par_semaine.qte_recue, 0)  AS qte_recue,
@@ -269,6 +275,7 @@ REQUETES = {
                    COALESCE(stock_initial.stock_initial, 0)    AS stock_initial
             FROM grille
             LEFT JOIN ventes              USING (code_produit, semaine)
+            LEFT JOIN manquants           USING (code_produit, semaine)
             LEFT JOIN entrees_par_semaine USING (code_produit, semaine)
             LEFT JOIN demarque            USING (code_produit, semaine)
             LEFT JOIN commandes           USING (code_produit, semaine)
@@ -287,13 +294,13 @@ REQUETES = {
                avec_stock.code_produit, avec_stock.semaine,
                stock_fin - qte_recue + qte_vendue + qte_demarque      AS stock_debut,
                qte_recue,
-               qte_vendue                                            AS demande,
+               qte_vendue + ventes_perdues                           AS demande,
                qte_vendue,
-               0                                                     AS ventes_perdues,
+               ventes_perdues,
                stock_fin,
                qte_commandee,
                en_cours_fournisseur,
-               CASE WHEN stock_fin <= 0 THEN 1 ELSE 0 END            AS rupture,
+               CASE WHEN ventes_perdues > 0 THEN 1 ELSE 0 END        AS rupture,
                ca_ttc, ca_ht,
                ROUND(stock_fin * produits.prix_achat_ht, 2)           AS valeur_stock_ht
         FROM avec_stock

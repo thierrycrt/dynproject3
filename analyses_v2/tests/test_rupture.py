@@ -1,10 +1,10 @@
-"""Tests du risque de rupture (rupture.py) : règles de la simulation et résultats sur les vraies données (PH02)."""
+"""Tests du risque de rupture (rupture.py) : règles de la simulation et résultats sur un jeu construit par la V3."""
 import numpy as np
 import pandas as pd
 import pytest
 
-from dynproject import etl, rupture
-from dynproject.chargement import etoile_depuis_tables
+from dynproject import rupture
+from dynproject.chargement import charger_etoile, lister_pharmacies
 
 DATE = pd.Timestamp("2026-01-05")
 SANS_COMMANDE = pd.DataFrame(columns=["qte_commandee", "date_reception_prevue"])
@@ -55,9 +55,13 @@ def test_niveaux_de_risque():
 
 # ---------- Vraies données ----------
 @pytest.fixture(scope="module")
-def donnees():
-    """PH02 : la pharmacie standard qui a des produits en rupture la dernière semaine."""
-    return rupture.charger_donnees(etoile_depuis_tables(etl.construire_etoile()[0], "PH02"))
+def donnees(donnees_v3):
+    """Adaptation V3 : la pharmacie standard qui a le plus de produits à stock 0 la dernière semaine."""
+    def produits_a_zero(code):
+        ventes = charger_etoile(code).ventes
+        return (ventes.loc[ventes["semaine"] == ventes["semaine"].max(), "stock_fin"] <= 0).sum()
+    code = max([code for code in lister_pharmacies() if code != "PH0000"], key=produits_a_zero)
+    return rupture.charger_donnees(charger_etoile(code))
 
 
 @pytest.fixture(scope="module")
@@ -70,7 +74,7 @@ def test_les_produits_deja_en_rupture_sont_exclus(donnees, calcul):
     v = donnees.ventes
     derniere = v[v["semaine"] == v["semaine"].max()]
     en_rupture = set(derniere.loc[derniere["stock_fin"] <= 0, "code_produit"])
-    assert en_rupture, "PH02 a des produits en rupture la dernière semaine"
+    assert en_rupture, "la pharmacie choisie a des produits en rupture la dernière semaine"
     assert not en_rupture & set(res["code_produit"])
     assert tuiles["ruptures_actuelles"] == len(en_rupture)
     assert len(res) + len(en_rupture) == v["code_produit"].nunique()
@@ -93,7 +97,8 @@ def test_compteurs_des_tuiles_coherents_avec_le_detail(calcul):
 
 def test_methode_ml_refuse_un_historique_trop_court(donnees):
     with pytest.raises(ValueError, match="historique trop court"):
-        rupture.calculer_risques(donnees.avant(pd.Timestamp("2023-01-02")), n_sim=10, methode="ml")
+        debut = donnees.ventes["semaine"].min()           # adaptation V3 : 10 semaines d'historique seulement
+        rupture.calculer_risques(donnees.avant(debut + pd.Timedelta(weeks=10)), n_sim=10, methode="ml")
 
 
 def test_methode_inconnue(donnees):

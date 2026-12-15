@@ -1,16 +1,16 @@
 """Prévision de la demande des 4 prochaines semaines, pour chaque produit, expliquée étape par étape.
 
-Le script affiche ce qu'il fait à chaque étape, puis écrit dans out/prevision/, un fichier par pharmacie
-(<code>_<nom>, ex. PH01_Pharmacie_du_Centre) :
+Le script affiche ce qu'il fait à chaque étape, puis écrit dans data/analyses_v2/prevision/, un fichier par pharmacie
+(<code>_<nom>, ex. PH0001_Pharmacie_des_Écoles) :
   evaluation_<code>_<nom>.csv             erreur de chaque méthode, par horizon, sur les 52 dernières semaines
   evaluation_categories_<code>_<nom>.csv  erreur du modèle par catégorie
   importance_variables_<code>_<nom>.csv   quelles variables le modèle utilise le plus
   previsions_<code>_<nom>.csv             la demande prévue des 4 semaines qui suivent les données
 
 Usage :
-  python scripts/predic_ventes.py                                     (PH01)
-  python scripts/predic_ventes.py --pharmacie PH02 --semaines-test 26 (évaluer sur les 26 dernières semaines)
-  python scripts/predic_ventes.py --pharmacie PH03 --rapide           (sans l'importance des variables)
+  python scripts/predic_ventes.py                                     (PH0001)
+  python scripts/predic_ventes.py --pharmacie PH0002 --semaines-test 26 (évaluer sur les 26 dernières semaines)
+  python scripts/predic_ventes.py --pharmacie PH0000 --rapide           (sans l'importance des variables)
 """
 import argparse
 import sys

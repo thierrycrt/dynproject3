@@ -5,11 +5,11 @@
   - Perf mois par mois : CA additionnel empilé par écran.
 Un sélecteur bascule entre 3, 6, 12 et 24 derniers mois (tout est calculé à l'avance).
 
-Un fichier par pharmacie : out/ventes_TGs_<code>_<nom de la pharmacie>.html
+Un fichier par pharmacie : data/analyses_v2/ventes_TGs_<code>_<nom de la pharmacie>.html
 
 Usage :
-  python scripts/moy_ventes_tgs.py --ouvrir                      (PH01)
-  python scripts/moy_ventes_tgs.py --pharmacie PH02 --ouvrir
+  python scripts/moy_ventes_tgs.py --ouvrir                      (PH0001)
+  python scripts/moy_ventes_tgs.py --pharmacie PH0002 --ouvrir
   python scripts/moy_ventes_tgs.py --cout-semaine 150      (coût d'une semaine-produit à l'écran : hypothèse)
 """
 import argparse

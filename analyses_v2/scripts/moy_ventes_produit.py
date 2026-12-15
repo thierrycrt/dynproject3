@@ -4,12 +4,12 @@ La page contient les indicateurs clés, les ventes semaine par semaine (bandes d
 référence sans écran), les ventes mensuelles, le tableau des diffusions et des points d'attention.
 Le détail s'affiche au survol de la souris.
 
-Un fichier par pharmacie : out/ventes_hebdo_<produit>_<code>_<nom de la pharmacie>.html
+Un fichier par pharmacie : data/analyses_v2/ventes_hebdo_<produit>_<code>_<nom de la pharmacie>.html
 
 Usage :
-  python scripts/moy_ventes_produit.py --ouvrir                       (PH01, produit le plus diffusé)
-  python scripts/moy_ventes_produit.py --pharmacie PH02 --produit PARA0013 --ouvrir
-  python scripts/moy_ventes_produit.py --pharmacie PH03 --produits PARA0005 PARA0060 --nb 104
+  python scripts/moy_ventes_produit.py --ouvrir                       (PH0001, produit le plus diffusé)
+  python scripts/moy_ventes_produit.py --pharmacie PH0002 --produit PARA0013 --ouvrir
+  python scripts/moy_ventes_produit.py --pharmacie PH0000 --produits PARA0005 PARA0060 --nb 104
 """
 import argparse
 import sys
