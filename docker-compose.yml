@@ -1,13 +1,17 @@
-# Services du projet. La phase 3 sera ajoutée ici.
+# Services du projet.
 #
 #   docker compose run --rm phase0                                  # construit data/brut
 #   docker compose run --rm phase0 --sortie /app/data/brut --remplacer --erreurs
 #   docker compose run --rm phase1                                  # contrôle data/brut -> data/controle
 #   docker compose run --rm phase1 --source /app/data/brut --sortie /app/data/controle --remplacer
 #   docker compose run --rm phase2                                  # transforme data/controle -> data/entrepot
+#   docker compose run --rm phase3 python charger.py --entrepot /app/data/entrepot --controle /app/data/controle \
+#       --base /app/data/dynproject3.duckdb --remplacer               # charge la base
+#   docker compose up tableau_de_bord                               # http://127.0.0.1:8501
 #   docker compose run --rm --entrypoint python phase0 -m pytest      # tests de la phase 0
 #   docker compose run --rm --entrypoint python phase1 -m pytest      # tests de la phase 1
 #   docker compose run --rm --entrypoint python phase2 -m pytest      # tests de la phase 2
+#   docker compose run --rm phase3 python -m pytest                  # tests de la phase 3
 
 services:
   phase0:
@@ -36,3 +40,23 @@ services:
     volumes:
       - ./data:/app/data
     network_mode: none
+
+  phase3:
+    build:
+      context: .
+      dockerfile: phase3_chargement_affichage/Dockerfile
+    image: dynproject3-phase3
+    volumes:
+      - ./data:/app/data
+    network_mode: none
+
+  tableau_de_bord:
+    image: dynproject3-phase3
+    depends_on:
+      - phase3
+    volumes:
+      # Lecture seule : le tableau de bord ne modifie rien.
+      - ./data:/app/data:ro
+    ports:
+      # Ouvert seulement sur l'ordinateur local.
+      - "127.0.0.1:8501:8501"
