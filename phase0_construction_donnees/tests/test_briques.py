@@ -72,6 +72,22 @@ def test_produits_coherents():
     assert produits.code_laboratoire.notna().all()
 
 
+def test_gros_vendeurs_entre_3_et_7_par_semaine():
+    aleatoire = np.random.default_rng(1)
+    produits = referentiels.construire_produits(Parametres(nombre_produits_catalogue=500, nombre_produits_par_pharmacie=100), aleatoire)
+    # Ventes visées en unités par semaine.
+    ventes_semaine = produits.ventes_moyennes_jour / referentiels.LIGNES_JOUR_POUR_UNE_UNITE_SEMAINE
+    gros_vendeurs = ventes_semaine[ventes_semaine >= 3 - 0.01]
+    # 20 % du catalogue, tous entre 3 et 7.
+    assert len(gros_vendeurs) == 100
+    assert gros_vendeurs.max() <= 7 + 0.01
+    # Les autres restent sous 2,5 par semaine.
+    assert ventes_semaine[ventes_semaine < 3 - 0.01].max() <= 2.5 + 0.01
+    # Les best-sellers sont tous des gros vendeurs.
+    est_best_seller = produits.libelle.str.contains(referentiels.MOTS_BEST_SELLERS)
+    assert (ventes_semaine[est_best_seller] >= 3 - 0.01).all()
+
+
 def test_cle_ean13():
     # Exemple connu : 400638133393 donne la clé 1.
     assert referentiels.calculer_ean13(np.array([400638133393])) == ["4006381333931"]

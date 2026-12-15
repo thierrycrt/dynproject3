@@ -19,7 +19,12 @@ import numpy as np
 import pandas as pd
 
 from .calendrier import POIDS_JOUR_SEMAINE, facteur_saisonnier
+from .referentiels import LIGNES_JOUR_POUR_UNE_UNITE_SEMAINE, VENTES_SEMAINE_MAXIMUM, VENTES_SEMAINE_MINIMUM
 from .mises_en_avant import PlanningPharmacie
+from .referentiels import LIGNES_JOUR_POUR_UNE_UNITE_SEMAINE, VENTES_SEMAINE_MAXIMUM, VENTES_SEMAINE_MINIMUM
+from .referentiels import LIGNES_JOUR_POUR_UNE_UNITE_SEMAINE, VENTES_SEMAINE_MAXIMUM, VENTES_SEMAINE_MINIMUM
+from .referentiels import LIGNES_JOUR_POUR_UNE_UNITE_SEMAINE, VENTES_SEMAINE_MAXIMUM, VENTES_SEMAINE_MINIMUM
+from .referentiels import LIGNES_JOUR_POUR_UNE_UNITE_SEMAINE, VENTES_SEMAINE_MAXIMUM, VENTES_SEMAINE_MINIMUM
 
 STATUT_COMPLETE = "COMPLETE"
 STATUT_PARTIELLE = "PARTIELLE"
@@ -114,7 +119,15 @@ def simuler_pharmacie(produits: ProduitsPharmacie, facteur_volume: float, taille
         poids_jour = np.where(est_ouvert[:nombre_jours], 1.0, 0.0)
     else:
         # Chaque pharmacie a sa clientèle : on varie la demande de chaque produit.
-        demande_par_produit = produits.ventes_moyennes_jour * facteur_volume * aleatoire.lognormal(0, 0.35, nombre_produits)
+        demande_petits_vendeurs = produits.ventes_moyennes_jour * facteur_volume * aleatoire.lognormal(0, 0.35, nombre_produits)
+        # Gros vendeurs : variation plus faible, la moyenne reste entre 3 et 7 par semaine.
+        # Les grandes pharmacies vendent un peu plus.
+        variation_gros_vendeurs = facteur_volume ** 0.25 * aleatoire.lognormal(0, 0.12, nombre_produits)
+        demande_gros_vendeurs = np.clip(produits.ventes_moyennes_jour * variation_gros_vendeurs,
+                                        VENTES_SEMAINE_MINIMUM * LIGNES_JOUR_POUR_UNE_UNITE_SEMAINE,
+                                        VENTES_SEMAINE_MAXIMUM * LIGNES_JOUR_POUR_UNE_UNITE_SEMAINE)
+        est_gros_vendeur = produits.ventes_moyennes_jour >= VENTES_SEMAINE_MINIMUM * LIGNES_JOUR_POUR_UNE_UNITE_SEMAINE
+        demande_par_produit = np.where(est_gros_vendeur, demande_gros_vendeurs, demande_petits_vendeurs)
         croissance_annuelle = aleatoire.normal(0.02, 0.04)
         saison = np.ones((nombre_jours, nombre_produits))
         for categorie in np.unique(produits.categories):

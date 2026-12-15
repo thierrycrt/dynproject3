@@ -102,6 +102,18 @@ CATEGORIES = {
                    ["taille 1", "taille 2", "taille 3", "taille 4"]),
 }
 
+# Gros vendeurs : 20 % du catalogue, soit environ 300 produits par pharmacie.
+PART_GROS_VENDEURS = 0.20
+# Fourchette des ventes moyennes d'un gros vendeur, en unités par semaine et par pharmacie.
+VENTES_SEMAINE_MINIMUM = 3.0
+VENTES_SEMAINE_MAXIMUM = 7.0
+# Les petits vendeurs restent sous ce plafond.
+PLAFOND_SEMAINE_PETITS_VENDEURS = 2.5
+# Conversion « 1 unité par semaine » -> lignes de vente par jour.
+# Une semaine pèse 6,1 jours (lundi à samedi, samedi plus fort).
+# Un client prend en moyenne 1,12 unité par ligne.
+LIGNES_JOUR_POUR_UNE_UNITE_SEMAINE = 1 / (6.1 * 1.12)
+
 # Produits vendus plus souvent que les autres (best-sellers).
 MOTS_BEST_SELLERS = "Eau micellaire|Dentifrice|Spray nasal|Crème mains|Magnésium|Vitamine D3|Spray SPF50"
 
@@ -195,11 +207,21 @@ def construire_produits(parametres: Parametres, aleatoire: np.random.Generator) 
     # Colis du laboratoire : plus le produit est cher, plus le colis est petit.
     produits["unites_par_colis"] = np.where(prix_achat > 11, 6, np.where(prix_achat > 4.5, 12, 24))
     produits["code_laboratoire"] = produits.marque.map(laboratoire_de_la_marque)
-    # Popularité = ventes moyennes par jour dans une pharmacie moyenne.
-    # La loi log-normale donne quelques best-sellers et beaucoup de petits vendeurs.
+    # Popularité des petits vendeurs : la loi log-normale donne beaucoup de produits à moins d'1 vente par semaine.
+    # Elle reste sous 3 ventes par semaine.
     popularite = aleatoire.lognormal(mean=-3.75, sigma=1.05, size=nombre_produits)
-    est_best_seller = produits.libelle.str.contains(MOTS_BEST_SELLERS)
-    produits["ventes_moyennes_jour"] = np.clip(np.where(est_best_seller, popularite * 3, popularite), 0.003, 2.5).round(5)
+    plafond_petits_vendeurs = PLAFOND_SEMAINE_PETITS_VENDEURS * LIGNES_JOUR_POUR_UNE_UNITE_SEMAINE
+    ventes_moyennes_jour = np.clip(popularite, 0.003, plafond_petits_vendeurs)
+    # Gros vendeurs : les best-sellers d'abord, puis les produits les plus populaires.
+    est_best_seller = produits.libelle.str.contains(MOTS_BEST_SELLERS).to_numpy()
+    nombre_gros_vendeurs = round(nombre_produits * PART_GROS_VENDEURS)
+    ordre_de_popularite = np.lexsort((-popularite, ~est_best_seller))
+    positions_gros_vendeurs = ordre_de_popularite[:nombre_gros_vendeurs]
+    # Chaque gros vendeur vise entre 3 et 7 unités par semaine (avant saisons et mises en avant).
+    ventes_semaine_visees = aleatoire.uniform(VENTES_SEMAINE_MINIMUM, VENTES_SEMAINE_MAXIMUM, nombre_gros_vendeurs)
+    ventes_moyennes_jour[positions_gros_vendeurs] = ventes_semaine_visees * LIGNES_JOUR_POUR_UNE_UNITE_SEMAINE
+    # La simulation travaille en lignes de vente par jour ouvert.
+    produits["ventes_moyennes_jour"] = ventes_moyennes_jour.round(5)
     produits["date_creation"] = parametres.date_debut - dt.timedelta(days=400)
     return produits.drop(columns=["prix_min", "prix_max"])
 

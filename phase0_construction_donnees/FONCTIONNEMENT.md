@@ -51,6 +51,13 @@ Pour chaque produit et chaque jour, la demande multiplie plusieurs facteurs :
 
 > popularité du produit × taille de la pharmacie × saison × jour de la semaine × tendance × effet de mise en avant
 
+Il y a deux sortes de produits :
+
+* **gros vendeurs** (20 % du catalogue, environ 300 par pharmacie) : chacun vise entre 3 et 7 unités par semaine ;
+* **petits vendeurs** (les autres) : souvent moins d'1 unité par semaine, jamais plus de 2,5 en moyenne.
+
+Résultat avec les réglages par défaut : environ 160 tickets par jour et 2 200 unités par semaine par pharmacie.
+
 Le hasard est ajouté par-dessus, pour que les ventes soient irrégulières comme dans la réalité.
 Exemple : un spray solaire se vend 2 fois plus en juillet. S'il est en tête de gondole, il se vend encore environ 1,75 fois plus.
 
