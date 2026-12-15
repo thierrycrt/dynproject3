@@ -15,7 +15,7 @@ Chaque phase ne lit que les sorties de la phase précédente. Chacune a son doss
 | 3 | `phase3_chargement_affichage/` | Chargement dans une base DuckDB et tableau de bord Streamlit (5 onglets) | ✅ |
 
 Une **API** (FastAPI) donne accès aux résultats pour le front Angular : voir [api/README.md](api/README.md)
-et l'étude [docs/ETUDE_API.md](docs/ETUDE_API.md). Étape 1 (lecture) ✅ ; étape 2 (lancement des phases) à faire.
+et l'étude [docs/ETUDE_API.md](docs/ETUDE_API.md). Étape 1 (lecture) ✅ ; étape 2 (lancement et suivi des phases) ✅.
 
 ## Démarrage rapide
 

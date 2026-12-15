@@ -1,11 +1,11 @@
-# API — étape 1 : lecture des résultats
+# API — lecture des résultats et lancement des phases
 
-API REST (FastAPI) pour le front Angular. Cette étape permet de **lire** les résultats des phases 0 à 3.
-Le lancement des phases par l'API viendra à l'étape 2. Conception complète : [docs/ETUDE_API.md](../docs/ETUDE_API.md).
+API REST (FastAPI) pour le front Angular. Elle permet de **lire** les résultats des phases 0 à 3 (étape 1)
+et de **lancer** ces phases puis de suivre leur exécution (étape 2). Conception : [docs/ETUDE_API.md](../docs/ETUDE_API.md).
 
 ## Lancer
 
-Depuis la racine du dépôt, après la phase 3 (la base `data/dynproject3.duckdb` doit exister) :
+Depuis la racine du dépôt. La base `data/dynproject3.duckdb` peut être construite par l'API elle-même (route `/chaine/executions`).
 
 ```bash
 pip install -r api/requirements.txt
@@ -46,6 +46,30 @@ Toutes les routes commencent par `/api/v1`. Les champs JSON sont en `camelCase`.
 | `GET /qualite` | lecture | résumé de la phase 1 |
 | `GET /audit?nombre=` | exécution | derniers événements du journal d'audit |
 
+### Lancement et suivi des phases (étape 2)
+
+| Route | Clé | Rôle |
+|---|---|---|
+| `POST /phases/0/executions` | exécution | construction des données (remplace `data/brut`) ; corps JSON facultatif ci-dessous |
+| `POST /phases/1/executions` | exécution | extraction et contrôle ; corps facultatif `{"dateExtraction": "AAAA-MM-JJ"}` |
+| `POST /phases/2/executions` | exécution | transformation |
+| `POST /phases/3/executions` | exécution | chargement de la base (lectures en 503 pendant quelques secondes) |
+| `POST /chaine/executions` | exécution | phases 0 à 3 à la suite ; mêmes champs que la phase 0, plus `dateExtraction` |
+| `GET /executions?nombre=` | lecture | dernières exécutions |
+| `GET /executions/{identifiant}` | lecture | statut, phase en cours, journal, résumé de chaque phase, message d'erreur |
+
+Corps de la phase 0 (tous les champs sont facultatifs) :
+
+```json
+{"nombrePharmacies": 20, "nombreProduits": 2000, "nombreProduitsParPharmacie": 1500,
+ "dateDebut": "2024-12-01", "dateFin": "2026-11-30", "graine": 42, "avecPharmacieTest": true,
+ "multiplicateurErreurs": 1}
+```
+
+Un lancement répond tout de suite **202** avec l'identifiant (`EXE-AAAAMMJJ-HHMMSS-xxxx`) et l'en-tête `Location`.
+Le front interroge ensuite `GET /executions/{identifiant}` jusqu'à ce que `statut` vaille `TERMINEE` ou `ERREUR`.
+Statuts : `EN_COURS`, `TERMINEE`, `ERREUR`, `INTERROMPUE` (serveur arrêté pendant l'exécution).
+
 Filtres des routes de ventes et de stock : `pharmacies` (à répéter : `?pharmacies=PH0001&pharmacies=PH0002`),
 `moisDebut`, `moisFin` (`AAAA-MM`). Par défaut : toutes les pharmacies réelles (sans PH0000), toute la période.
 
@@ -55,7 +79,8 @@ Les erreurs suivent le format « problem+json » : `{"type", "title", "status", 
 |---|---|
 | 401 | clé absente ou inconnue |
 | 403 | clé de lecture sur une route réservée à l'exécution |
-| 404 | pharmacie inconnue |
+| 404 | pharmacie ou exécution inconnue |
+| 409 | une exécution est déjà en cours |
 | 422 | paramètre invalide (format, bornes) |
 | 503 | base absente ou en cours de remplacement : lancer la phase 3, ou réessayer |
 
@@ -63,8 +88,12 @@ Les erreurs suivent le format « problem+json » : `{"type", "title", "status", 
 
 * **Clés** : lues dans `DYNPROJECT_API_CLES`, jamais dans le dépôt. Deux rôles : `lecture` et `execution`.
   Comparaison en temps constant. Clé d'au moins 16 caractères.
-* **Journal d'audit** (`data/api/journal_audit.jsonl`) : chaque accès refusé est noté avec le nom, la route et l'adresse.
-  La clé n'y est jamais écrite. Les lancements de phase y seront ajoutés à l'étape 2.
+* **Journal d'audit** (`data/api/journal_audit.jsonl`) : chaque lancement (accepté, refusé, terminé, en erreur)
+  et chaque accès refusé est noté avec le nom, l'action, les paramètres et l'adresse. La clé n'y est jamais écrite.
+* **Une seule exécution à la fois** (409 sinon) : deux phases n'écrivent jamais en même temps dans `data/`.
+* **Pas de commande système** : l'API appelle directement les fonctions des phases, dans les dossiers fixes du projet.
+* **Bornes plus serrées** qu'en ligne de commande pour la phase 0 (50 pharmacies, 3 000 produits, 3 ans au plus).
+* **Historique** : chaque exécution est enregistrée dans `data/api/executions/` et relue au redémarrage.
 * **Accès local seulement** : l'API écoute sur `127.0.0.1`.
 * **CORS** : seul `http://localhost:4200` (front Angular) est autorisé ; réglable avec `DYNPROJECT_API_ORIGINES`.
 * **Entrées vérifiées** avant toute requête : format des codes et des mois, bornes des pages (422 sinon).
@@ -87,3 +116,6 @@ Les erreurs suivent le format « problem+json » : `{"type", "title", "status", 
 | `requetes_api.py` | requêtes propres à l'API (les autres viennent du tableau de bord) |
 | `routes_donnees.py` | routes de lecture des résultats |
 | `routes_systeme.py` | santé, état des phases, audit |
+| `routes_phases.py` | lancement et suivi des phases |
+| `executions.py` | tâches de fond, une à la fois, historique, journal d'audit |
+| `phases.py` | appel des fonctions des phases 0 à 3 dans les dossiers fixes |

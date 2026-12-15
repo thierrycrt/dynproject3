@@ -14,8 +14,9 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 # Les requêtes du tableau de bord (phase 3) sont réutilisées : mêmes chiffres partout.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "phase3_chargement_affichage"))
 
-from . import routes_donnees, routes_systeme  # noqa: E402
+from . import routes_donnees, routes_phases, routes_systeme  # noqa: E402
 from .audit import JournalAudit  # noqa: E402
+from .executions import GestionnaireExecutions  # noqa: E402
 from .reglages import Reglages  # noqa: E402
 from .securite import ENTETE_CLE  # noqa: E402
 
@@ -32,14 +33,16 @@ def probleme(statut: int, titre: str, detail: str, entetes: dict | None = None) 
                         content={"type": "about:blank", "title": titre, "status": statut, "detail": detail})
 
 
-def creer_application(reglages: Reglages) -> FastAPI:
+def creer_application(reglages: Reglages, executeurs: dict | None = None) -> FastAPI:
+    """executeurs : à remplacer seulement dans les tests (phases simulées)."""
     application = FastAPI(
         title="dynproject3 — API parapharmacie",
         version=routes_systeme.VERSION_API,
-        description="Lecture des résultats des phases 0 à 3. Clé API dans l'en-tête X-API-Key.",
+        description="Lancement et lecture des résultats des phases 0 à 3. Clé API dans l'en-tête X-API-Key.",
     )
     application.state.reglages = reglages
     application.state.journal_audit = JournalAudit(reglages.chemin_journal_audit)
+    application.state.executions = GestionnaireExecutions(reglages, application.state.journal_audit, executeurs)
 
     # Seul le front Angular déclaré peut appeler l'API depuis un navigateur.
     application.add_middleware(CORSMiddleware, allow_origins=list(reglages.origines_autorisees),
@@ -59,8 +62,15 @@ def creer_application(reglages: Reglages) -> FastAPI:
 
     @application.exception_handler(RequestValidationError)
     async def erreur_validation(_requete: Request, erreur: RequestValidationError):
-        champs = ", ".join(".".join(str(morceau) for morceau in detail["loc"]) for detail in erreur.errors())
-        return probleme(422, "Paramètre invalide", f"Valeur refusée pour : {champs}.")
+        explications = []
+        for detail in erreur.errors():
+            champ = ".".join(str(morceau) for morceau in detail["loc"])
+            # Nos propres règles (ValueError) ont un message en français : on le donne tel quel.
+            if detail.get("type") == "value_error":
+                explications.append(str(detail["msg"]).removeprefix("Value error, "))
+            else:
+                explications.append(f"valeur refusée pour {champ}")
+        return probleme(422, "Paramètre invalide", "; ".join(explications) + ".")
 
     @application.exception_handler(Exception)
     async def erreur_inattendue(requete: Request, erreur: Exception):
@@ -70,4 +80,5 @@ def creer_application(reglages: Reglages) -> FastAPI:
 
     application.include_router(routes_systeme.routeur)
     application.include_router(routes_donnees.routeur)
+    application.include_router(routes_phases.routeur)
     return application

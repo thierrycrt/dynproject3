@@ -8,7 +8,7 @@ from __future__ import annotations
 import datetime as dt
 from typing import Generic, TypeVar
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from pydantic.alias_generators import to_camel
 
 TypeElement = TypeVar("TypeElement")
@@ -186,3 +186,55 @@ class EvenementAudit(ModeleApi):
     identifiant_execution: str | None
     resultat: str
     adresse: str | None
+
+
+# ---------------------------------------------------------------------------
+# Étape 2 : lancement et suivi des phases
+# ---------------------------------------------------------------------------
+class ParametresPhase0(ModeleApi):
+    """Réglages de la construction des données. Bornes plus serrées qu'en ligne de commande, pour protéger le poste."""
+    nombre_pharmacies: int = Field(20, ge=0, le=50)
+    nombre_produits: int = Field(2000, ge=50, le=3000)
+    nombre_produits_par_pharmacie: int = Field(1500, ge=10, le=3000)
+    date_debut: dt.date = dt.date(2024, 12, 1)
+    date_fin: dt.date = dt.date(2026, 11, 30)
+    graine: int = Field(42, ge=0, le=2**31 - 1)
+    avec_pharmacie_test: bool = True
+    multiplicateur_erreurs: float | None = Field(None, gt=0, le=20, description="vide = jeu propre")
+
+    @model_validator(mode="after")
+    def verifier_coherence(self):
+        if self.nombre_produits_par_pharmacie > self.nombre_produits:
+            raise ValueError("nombreProduitsParPharmacie doit être inférieur ou égal à nombreProduits")
+        if self.date_fin <= self.date_debut:
+            raise ValueError("dateFin doit être après dateDebut")
+        if (self.date_fin - self.date_debut).days > 366 * 3:
+            raise ValueError("par l'API, la période est limitée à 3 ans")
+        if self.nombre_pharmacies == 0 and not self.avec_pharmacie_test:
+            raise ValueError("il faut au moins une pharmacie")
+        return self
+
+
+class ParametresPhase1(ModeleApi):
+    date_extraction: dt.date | None = Field(None, description="vide = aujourd'hui")
+
+
+class ParametresChaine(ParametresPhase0):
+    """Phases 0 à 3 à la suite."""
+    date_extraction: dt.date | None = Field(None, description="vide = aujourd'hui")
+
+
+class Execution(ModeleApi):
+    identifiant: str
+    phases: list[int]
+    action: str
+    utilisateur: str
+    parametres: dict
+    statut: str
+    phase_en_cours: int | None
+    debut: str
+    fin: str | None
+    duree_secondes: float | None
+    journal: list[str]
+    resumes: dict
+    message_erreur: str | None

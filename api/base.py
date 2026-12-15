@@ -15,6 +15,9 @@ from fastapi import HTTPException, Request, status
 def connexion_lecture(requete: Request) -> Iterator[duckdb.DuckDBPyConnection]:
     """Dépendance FastAPI : une connexion en lecture seule, fermée après la réponse."""
     chemin = requete.app.state.reglages.chemin_base
+    if requete.app.state.executions.base_en_remplacement.is_set():
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, detail="Base en cours de rechargement, réessaie.",
+                            headers={"Retry-After": "10"})
     if not chemin.is_file():
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE,
                             detail="Base absente : lance d'abord la phase 3 (chargement).")
