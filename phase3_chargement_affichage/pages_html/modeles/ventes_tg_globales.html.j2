@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<!-- Aucun chargement extérieur : la page n'utilise que ce fichier. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>Ventes de toutes les têtes de gondole — {{ pharmacie }}</title>
+<style>
+  /* Style repris de la page « ventes_TGs » de la V2. */
+  :root { --bleu:#1f4fa3; --texte:#1f2430; --gris:#6b7280; --grille:#eceef2; --fond:#f3f5f8;
+          --vert:#1a7f4b; --vert-fond:#e3f6ea; --orange:#b4541a; --orange-fond:#fdeedd; --rouge:#c0262d; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--fond); font-family:"Inter","Segoe UI",system-ui,sans-serif; color:var(--texte); }
+  header { background:linear-gradient(100deg, #24489c 0%, #1e78d4 55%, #1aa3ec 100%); color:#fff; padding:26px 0 24px; }
+  .contenu { max-width:1240px; margin:auto; padding:0 28px; }
+  header h1 { margin:0; font-size:21px; font-weight:700; }
+  header .sous-titre { font-size:12.5px; opacity:.85; margin-top:3px; }
+  .periode { margin:26px 0 8px; }
+  .periode label { display:block; font-size:14px; font-weight:600; color:#3d4452; margin-bottom:8px; }
+  select { font:inherit; font-size:16px; padding:12px 44px 12px 16px; border:1.5px solid #d3d8e0; border-radius:8px;
+           background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%236b7280' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 16px center;
+           appearance:none; color:var(--texte); cursor:pointer; }
+  h2 { font-size:24px; font-weight:800; letter-spacing:.2px; margin:40px 0 18px; text-transform:uppercase; }
+  h2 small { font-size:14px; font-weight:400; text-transform:none; }
+  /* Cartes d'indicateurs */
+  .indicateurs { display:grid; grid-template-columns:repeat(4, 1fr); gap:20px; }
+  @media (max-width: 1000px) { .indicateurs { grid-template-columns:repeat(2, 1fr); } }
+  .indicateur-titre { font-size:15px; font-weight:700; }
+  .indicateur-periode { font-size:11px; color:var(--gris); margin:3px 0 10px; }
+  .carte { background:#fff; border-radius:10px; box-shadow:0 1px 3px rgba(20,30,60,.06); }
+  .indicateur .carte { padding:20px 22px 18px; min-height:132px; }
+  .indicateur .valeur { font-size:38px; font-weight:800; color:var(--bleu); line-height:1.1; }
+  .indicateur .valeur small { font-size:17px; color:var(--texte); font-weight:600; margin-left:10px; }
+  .indicateur .ligne1 { font-size:12px; font-weight:600; margin-top:12px; }
+  .indicateur .ligne2 { font-size:11px; color:var(--gris); margin-top:3px; }
+  /* Tableau par emplacement */
+  table { width:100%; border-collapse:collapse; }
+  th { text-align:left; font-size:15px; font-weight:600; color:#5b6372; padding:16px 18px; border-bottom:1px solid var(--grille);
+       cursor:pointer; user-select:none; white-space:nowrap; }
+  th.num { text-align:right; } th.actif { color:var(--bleu); }
+  th .fleche { font-size:13px; margin-left:4px; }
+  td { padding:14px 18px; border-bottom:1px solid var(--grille); font-size:15px; }
+  tr:last-child td { border-bottom:none; }
+  tbody tr:hover { background:#f8fafd; }
+  td.num { text-align:right; font-variant-numeric:tabular-nums; }
+  .emplacement b { display:block; font-size:13.5px; }
+  .emplacement .libelle { color:var(--gris); font-size:14.5px; }
+  .gain { display:flex; align-items:center; justify-content:flex-end; gap:14px; }
+  .piste { width:112px; height:8px; border-radius:4px; background:#e6e9ef; overflow:hidden; }
+  .piste i { display:block; height:100%; border-radius:4px; background:#2563c9; }
+  .gain b { color:#2563c9; min-width:62px; text-align:right; }
+  .badge { display:inline-block; padding:4px 12px; border-radius:14px; font-weight:700; font-size:15px; }
+  .badge-rentable { background:var(--vert-fond); color:var(--vert); }
+  .badge-non-rentable { background:var(--orange-fond); color:var(--orange); }
+  .pastille { width:10px; height:10px; border-radius:3px; display:inline-block; margin-right:7px; }
+  /* Graphique mois par mois */
+  .graphique { padding:20px 22px 14px; }
+  .graphique-entete { display:flex; justify-content:space-between; gap:20px; flex-wrap:wrap; }
+  .graphique h3 { margin:0; font-size:17px; }
+  .graphique .sous-titre { color:var(--gris); font-size:13px; margin-top:3px; }
+  .legende { display:flex; gap:6px 16px; flex-wrap:wrap; font-size:12.5px; max-width:640px; justify-content:flex-end; }
+  .legende span { display:inline-flex; align-items:center; }
+  .info { background:#f6f7f9; border-radius:8px; padding:9px 14px; margin:12px 0 4px; font-size:13px; min-height:38px; }
+  svg { width:100%; height:auto; display:block; }
+  .note { font-size:12px; color:var(--gris); margin-top:6px; }
+  ul.methode { font-size:13px; line-height:1.6; color:#3d4452; margin:0; padding:18px 22px 18px 40px; }
+  .espace-final { height:40px; }
+</style>
+</head>
+<body>
+<header><div class="contenu">
+  <h1>Ventes des têtes de gondole et vitrines — {{ pharmacie }}</h1>
+  <div class="sous-titre">Analyse de l'effet des mises en avant</div>
+</div></header>
+
+<div class="contenu">
+  <div class="periode">
+    <label for="choix-periode">Période</label>
+    <select id="choix-periode"></select>
+  </div>
+
+  <h2>Performance globale</h2>
+  <div class="indicateurs" id="indicateurs"></div>
+
+  <h2>Performance par emplacement <small>(cliquer un titre de colonne pour trier)</small></h2>
+  <div class="carte">
+    <table>
+      <thead><tr id="entetes"></tr></thead>
+      <tbody id="lignes"></tbody>
+    </table>
+  </div>
+
+  <h2>Performance mois par mois</h2>
+  <div class="carte graphique">
+    <div class="graphique-entete">
+      <div>
+        <h3>CA additionnel mois par mois</h3>
+        <div class="sous-titre">Ventes faites en plus grâce aux mises en avant, tous emplacements confondus</div>
+      </div>
+      <div class="legende" id="legende"></div>
+    </div>
+    <div class="info" id="info-mois">Survolez un mois pour voir le détail par emplacement.</div>
+    <svg id="graphique-mois" viewBox="0 0 1180 360" role="img" aria-label="CA additionnel par mois"></svg>
+    <div class="note" id="note-mois"></div>
+  </div>
+
+  <h2>Méthode et limites</h2>
+  <div class="carte"><ul class="methode" id="methode"></ul></div>
+  <div class="espace-final"></div>
+</div>
+
+<!-- Données calculées par Python (phase 3, pages_html/calculs.py) : du JSON, jamais exécuté. -->
+<script id="donnees" type="application/json">{{ donnees | tojson }}</script>
+<script>
+{{ script }}
+</script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+  /* Style commun aux pages 1 (moyenne des ventes d'un produit) et 2 (ventes d'une tête de gondole), repris de la V2. */
+  :root { --mise-en-avant:#2453c4; --hors:#cad7f1; --orange:#e8913f; --bande:#fdeedd; --orange-texte:#b4541a;
+          --reference:#a8442a; --reference-gris:#c9ced8; --texte:#1f2430; --gris:#6b7280; --grille:#eceef2;
+          --fond:#f4f5f7; --vert:#1a7f4b; --rouge:#c0262d; --bleu:#2453c4; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:24px; background:var(--fond); font-family:"Inter","Segoe UI",system-ui,sans-serif; color:var(--texte); }
+  .page { max-width:1200px; margin:auto; display:flex; flex-direction:column; gap:16px; }
+  .carte { background:#fff; border-radius:10px; padding:20px 22px 14px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  h2 { font-size:17px; margin:0 0 4px; }
+  .sous-titre { color:var(--gris); font-size:13px; }
+  /* Indicateurs clés */
+  .indicateurs { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:12px; }
+  .indicateur { background:#fff; border-radius:10px; padding:14px 16px; }
+  .indicateur .libelle { font-size:12.5px; color:var(--gris); }
+  .indicateur .valeur { font-size:24px; font-weight:700; margin:4px 0 2px; }
+  .indicateur .detail { font-size:12px; color:var(--gris); }
+  .positif { color:var(--vert); } .negatif { color:var(--rouge); }
+  /* Graphiques */
+  .entete { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; }
+  .legende { display:flex; gap:14px; font-size:13px; flex-wrap:wrap; }
+  .legende span { display:inline-flex; align-items:center; gap:6px; }
+  .carre { width:12px; height:12px; border-radius:2px; display:inline-block; }
+  .tirets { width:18px; border-top:2px dashed var(--reference); display:inline-block; }
+  .info { background:#f6f7f9; border-radius:8px; padding:10px 14px; margin:12px 0 6px; font-size:13.5px; min-height:40px; }
+  svg { width:100%; height:auto; display:block; }
+  .deux-colonnes { display:grid; grid-template-columns:minmax(0, 5fr) minmax(0, 6fr); gap:16px; }
+  @media (max-width: 900px) { .deux-colonnes { grid-template-columns:1fr; } }
+  .note { font-size:12px; color:var(--gris); margin-top:6px; }
+  /* Tableaux */
+  table { width:100%; border-collapse:collapse; font-size:13px; margin-top:10px; }
+  th { text-align:left; font-weight:600; color:var(--gris); font-size:12px; border-bottom:1px solid var(--grille); padding:6px; }
+  td { padding:7px 6px; border-bottom:1px solid var(--grille); vertical-align:top; }
+  td.num, th.num { text-align:right; white-space:nowrap; }
+  .badge { display:inline-block; font-size:11px; padding:1px 7px; border-radius:9px; margin:1px 2px 1px 0; }
+  .badge-rupture { background:#fde2e3; color:var(--rouge); }
+  .badge-vitrine, .badge-ailleurs { background:#e8eefb; color:var(--bleu); }
+  .pastille { width:10px; height:10px; border-radius:3px; display:inline-block; margin-right:6px; vertical-align:-1px; }
+  .rouge { color:var(--rouge); } .orange { color:var(--orange-texte); }
+  /* Points d'attention */
+  ul.attention { margin:8px 0 0; padding-left:20px; font-size:13.5px; line-height:1.55; }

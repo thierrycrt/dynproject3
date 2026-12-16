@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<!-- Aucun chargement extérieur : la page n'utilise que ce fichier. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>Ventes d'une tête de gondole — {{ pharmacie }}</title>
+<style>
+{% include "style_fiches.css" %}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="carte">
+    <div class="sous-titre">{{ pharmacie }}</div>
+    <h1 id="titre"></h1>
+    <div class="sous-titre" id="identite"></div>
+  </div>
+
+  <div class="indicateurs" id="indicateurs"></div>
+
+  <div class="carte">
+    <div class="entete">
+      <div>
+        <h2>Ventes par produit sur l'emplacement</h2>
+        <div class="sous-titre">Unités vendues pendant les semaines sur l'emplacement, comparées à la référence sans mise en avant · étiquette = écart</div>
+      </div>
+      <div class="legende">
+        <span><i class="carre" style="background:#257de0"></i>Vendu sur l'emplacement (couleur du produit)</span>
+        <span><i class="carre" style="background:var(--reference-gris)"></i>Référence sans mise en avant</span>
+      </div>
+    </div>
+    <div class="info" id="info-produits">Survolez un produit pour voir le détail.</div>
+    <svg id="graphique-produits" role="img" aria-label="Ventes par produit"></svg>
+    <table>
+      <thead><tr>
+        <th>Produit</th><th class="num">Mises en avant</th><th class="num">Semaines</th><th class="num">Vendu</th>
+        <th class="num">CA TTC</th><th class="num">Réf.</th><th class="num">Écart corrigé</th>
+        <th class="num">Moyenne hors mise en avant</th><th class="num">Écart brut</th><th>Conditions</th>
+      </tr></thead>
+      <tbody id="tableau-produits"></tbody>
+    </table>
+  </div>
+
+  <div class="carte">
+    <div class="entete">
+      <div>
+        <h2>Occupation semaine par semaine</h2>
+        <div class="sous-titre">Unités vendues par les produits présents sur l'emplacement, semaine par semaine</div>
+      </div>
+      <div class="legende" id="legende-semaines"></div>
+    </div>
+    <div class="info" id="info-semaines">Survolez une semaine pour voir le détail.</div>
+    <svg id="graphique-semaines" viewBox="0 0 1150 340" role="img" aria-label="Occupation par semaine"></svg>
+  </div>
+
+  <div class="carte">
+    <h2>Mises en avant de la période</h2>
+    <div class="sous-titre">Écart = ventes des semaines mises en avant / référence sans mise en avant − 1</div>
+    <table>
+      <thead><tr>
+        <th>Période</th><th>Produit · campagne</th><th class="num">Vendu</th><th class="num">Réf.</th>
+        <th class="num">Écart</th><th>Conditions</th>
+      </tr></thead>
+      <tbody id="tableau-diffusions"></tbody>
+    </table>
+  </div>
+
+  <div class="carte">
+    <h2>Points d'attention pour l'interprétation</h2>
+    <ul class="attention" id="attention"></ul>
+  </div>
+
+</div>
+
+<!-- Données calculées par Python (phase 3, pages_html/calculs.py) : du JSON, jamais exécuté. -->
+<script id="donnees" type="application/json">{{ donnees | tojson }}</script>
+<script>
+{{ script }}
+</script>
+</body>
+</html>

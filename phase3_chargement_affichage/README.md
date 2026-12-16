@@ -46,6 +46,36 @@ docker compose up tableau_de_bord           # http://127.0.0.1:8501
 Filtres (barre de gauche) : pharmacies, période, pharmacie test (cachée par défaut).
 Chaque graphique a une info-bulle au survol et un bouton « Voir les données ».
 
+## Pages HTML reprises de la V2
+
+Trois scripts écrivent des pages HTML autonomes dans `data/pages_html/`, avec le design de la V2.
+Une page s'ouvre dans n'importe quel navigateur, sans serveur ni connexion internet.
+
+| Script | Page | Script V2 d'origine |
+|---|---|---|
+| `page_moyenne_ventes_produit.py` | moyenne des ventes d'un produit : semaines, mois, mises en avant | `moy_ventes_produit.py` |
+| `page_ventes_tg.py` | ventes d'une tête de gondole ou d'une vitrine : produits, occupation | `moy_fiche_emplacement.py` |
+| `page_ventes_tg_globales.py` | ventes de toutes les têtes de gondole : 3, 6, 12, 24 mois | `moy_ventes_tgs.py` |
+
+```bash
+# 1. Moyenne des ventes d'un produit (défaut : le produit le plus mis en avant)
+python phase3_chargement_affichage/page_moyenne_ventes_produit.py --pharmacie PH0001 --ouvrir
+python phase3_chargement_affichage/page_moyenne_ventes_produit.py --pharmacie PH0001 --liste
+python phase3_chargement_affichage/page_moyenne_ventes_produit.py --pharmacie PH0001 --produit PARA0060 --semaines 104
+
+# 2. Ventes d'une tête de gondole ou d'une vitrine
+python phase3_chargement_affichage/page_ventes_tg.py --pharmacie PH0001 --liste
+python phase3_chargement_affichage/page_ventes_tg.py --pharmacie PH0001 --emplacement PH0001-TG04 --ouvrir
+python phase3_chargement_affichage/page_ventes_tg.py --pharmacie PH0001 --tous
+
+# 3. Ventes de toutes les têtes de gondole (3, 6, 12 et 24 derniers mois dans la même page)
+python phase3_chargement_affichage/page_ventes_tg_globales.py --pharmacie PH0001 --ouvrir
+python phase3_chargement_affichage/page_ventes_tg_globales.py --toutes
+```
+
+Options communes : `--base` (défaut `data/dynproject3.duckdb`), `--pharmacie`, `--sortie` (défaut `data/pages_html`), `--ouvrir`.
+Différence avec la V2 : pas de colonne « promo », la V3 n'a pas de données de promotion.
+
 ## Sécurité
 
 * Le tableau de bord ouvre la base **en lecture seule** : il ne peut rien modifier.
@@ -56,6 +86,9 @@ Chaque graphique a une info-bulle au survol et un bouton « Voir les données »
 * Le chargement construit la nouvelle base à côté, la vérifie (nombre de lignes de chaque table), puis la met à sa place :
   en cas d'erreur, l'ancienne base reste intacte.
 * La base n'est remplacée qu'avec `--remplacer`, et seulement si c'est un fichier `.duckdb`.
+* Pages HTML : base en lecture seule, sans accès aux fichiers depuis le SQL ; codes vérifiés (lettres, chiffres, `_`, `-`) ;
+  données rangées en JSON (jamais exécutées) ; textes écrits avec `textContent` ; aucun chargement extérieur
+  (`Content-Security-Policy`). Vérifié par `tests/test_pages_html.py`.
 
 ## Organisation
 
@@ -66,3 +99,8 @@ Chaque graphique a une info-bulle au survol et un bouton « Voir les données »
 | `tableau_de_bord.py` | pages du tableau de bord |
 | `affichage/requetes.py` | toutes les requêtes SQL du tableau de bord |
 | `affichage/graphiques.py` | graphiques (couleurs testées pour le daltonisme) |
+| `page_*.py` | les 3 scripts de pages HTML (points d'entrée) |
+| `pages_html/calculs.py` | calculs des pages (mêmes règles que la V2 ; copie de `api/analyses_v2.py`, vérifiée par test) |
+| `pages_html/rendu.py` | mise en page : données en JSON + modèle Jinja2 |
+| `pages_html/options.py` | options communes et vérifications des scripts |
+| `pages_html/modeles/` | modèles HTML (`*.html.j2`), graphiques (`*.js`), style commun |
