@@ -11,7 +11,7 @@ WORKDIR /app
 COPY api/requirements.txt api/requirements.txt
 RUN pip install --no-cache-dir -r api/requirements.txt
 
-COPY phase0_construction_donnees phase0_construction_donnees
+COPY donnees_essai donnees_essai
 COPY phase1_extraction_controle phase1_extraction_controle
 COPY phase2_transformation phase2_transformation
 COPY phase3_chargement_affichage phase3_chargement_affichage

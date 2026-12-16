@@ -10,10 +10,7 @@ from fastapi.testclient import TestClient
 
 from api.application import creer_application
 from conftest import CLE_EXECUTION, CLE_LECTURE, creer_reglages
-
-PETITE_CHAINE = {"nombrePharmacies": 2, "nombreProduits": 200, "nombreProduitsParPharmacie": 100,
-                 "dateDebut": "2025-01-01", "dateFin": "2025-06-30", "multiplicateurErreurs": 1,
-                 "dateExtraction": "2026-01-15"}
+from donnees_essai import installer_jeu
 
 
 def attendre_la_fin(client, identifiant: str, secondes_max: int = 120) -> dict:
@@ -33,10 +30,12 @@ def execution():
 # --- Vraie chaîne, sur un petit jeu -----------------------------------------------------
 @pytest.fixture(scope="module")
 def chaine_par_api(tmp_path_factory):
-    """Lance les phases 0 à 3 par l'API dans un dossier data/ vide."""
+    """Lance les phases 1 à 3 par l'API, depuis un petit data/brut déjà fait (jeu d'essai « api_petite_chaine »)."""
     dossier = tmp_path_factory.mktemp("data_api")
+    installer_jeu("api_petite_chaine", dossier / "brut")
     client = TestClient(creer_application(creer_reglages(dossier)))
-    reponse = client.post("/api/v1/chaine/executions", json=PETITE_CHAINE, headers={"X-API-Key": CLE_EXECUTION})
+    reponse = client.post("/api/v1/chaine/executions", json={"dateExtraction": "2026-01-15"},
+                          headers={"X-API-Key": CLE_EXECUTION})
     assert reponse.status_code == 202, reponse.text
     return client, dossier, reponse, attendre_la_fin(client, reponse.json()["identifiant"])
 
@@ -45,9 +44,9 @@ def test_chaine_complete(chaine_par_api):
     client, _dossier, reponse, resultat = chaine_par_api
     assert reponse.headers["location"] == f"/api/v1/executions/{resultat['identifiant']}"
     assert resultat["statut"] == "TERMINEE", resultat["messageErreur"]
-    assert set(resultat["resumes"]) == {"0", "1", "2", "3"}
+    assert set(resultat["resumes"]) == {"1", "2", "3"}
     assert resultat["resumes"]["1"]["lignesRejetees"] > 0
-    assert resultat["parametres"]["nombrePharmacies"] == "2"
+    assert resultat["parametres"]["dateExtraction"] == "2026-01-15"
     assert resultat["utilisateur"] == "thierry"
     # Les résultats sont aussitôt lisibles.
     etat = client.get("/api/v1/etat", headers={"X-API-Key": CLE_LECTURE}).json()
@@ -132,20 +131,10 @@ def test_cle_de_lecture_ne_lance_rien(phases_simulees):
     assert client.get("/api/v1/executions", headers={"X-API-Key": CLE_LECTURE}).json() == []
 
 
-@pytest.mark.parametrize("parametres, message_attendu", [
-    ({"nombrePharmacies": 500}, None),
-    ({"nombreProduits": 100, "nombreProduitsParPharmacie": 200}, "nombreProduitsParPharmacie"),
-    ({"dateDebut": "2025-06-01", "dateFin": "2025-01-01"}, "dateFin"),
-    ({"dateDebut": "2020-01-01", "dateFin": "2025-01-01"}, "3 ans"),
-    ({"multiplicateurErreurs": 50}, None),
-    ({"multiplicateurErreurs": 0}, None),
-])
-def test_parametres_de_la_phase0_refuses(phases_simulees, execution, parametres, message_attendu):
+def test_plus_de_phase0_dans_l_api(phases_simulees, execution):
+    """La phase 0 a été retirée : les données brutes sont déjà dans data/brut."""
     client, _liberer, _commencee = phases_simulees
-    reponse = client.post("/api/v1/phases/0/executions", json=parametres, headers=execution)
-    assert reponse.status_code == 422
-    if message_attendu:
-        assert message_attendu in reponse.json()["detail"]
+    assert client.post("/api/v1/phases/0/executions", json={}, headers=execution).status_code in (404, 405)
 
 
 def test_identifiant_d_execution_controle(phases_simulees):
