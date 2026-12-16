@@ -55,7 +55,7 @@ Sur un jeu propre : aucune ligne rejetée, aucune correction.
 * Écriture uniquement dans `--sortie`, qui ne peut être ni dans la source ni la contenir.
   Un dossier rempli n'est vidé qu'avec `--remplacer` et s'il contient `RESULTAT_PHASE1.txt`.
 * Le rapport HTML n'a ni script ni lien externe, et tout texte venant des données est échappé.
-* Pas d'accès réseau, pas de commande système, pas d'`eval` : vérifié par `tests/test_securite.py`.
+* Pas d'accès réseau, pas de commande système, pas d'`eval` : vérifié par `tests/test_securite_phase1.py`.
 
 ## Organisation du code
 

@@ -105,9 +105,12 @@ curl http://127.0.0.1:8000/api/v1/executions -H "X-API-Key: <clé>"      # suivr
 
 ### 5. Tests
 
-Chaque partie a son propre `conftest.py` : on lance les tests partie par partie.
+Chaque partie a son propre `conftest.py`. On peut tout lancer depuis la racine, ou partie par partie.
+Les fichiers de test ont des noms uniques (ex. `test_securite_phase1.py`) : pytest refuse deux fichiers de même nom.
 
 ```bash
+python -m pytest                                     # tous les tests Python depuis la racine
+python -m pytest donnees_essai
 python -m pytest phase1_extraction_controle
 python -m pytest phase2_transformation
 python -m pytest phase3_chargement_affichage
