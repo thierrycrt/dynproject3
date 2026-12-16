@@ -21,8 +21,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # dossier de la phase 3 (pages_html)
 
 from pages_html import calculs, rendu  # noqa: E402
-from pages_html.options import (ErreurDeChoix, ajouter_options_communes, code_valide,  # noqa: E402
-                                nombre_de_semaines, ouvrir_base)
+from pages_html.options import (ErreurDeChoix, TABLES_MISES_EN_AVANT, ajouter_options_communes,  # noqa: E402
+                                code_valide, nombre_de_semaines, ouvrir_base, verifier_tables)
 
 
 def generer(connexion, code_pharmacie: str, codes_produits: list[str], nombre_semaines: int, sortie: Path,
@@ -58,6 +58,7 @@ def main(arguments: list[str] | None = None) -> int:
 
     try:
         connexion = ouvrir_base(options.base)
+        verifier_tables(connexion, TABLES_MISES_EN_AVANT)
         code_pharmacie = options.pharmacie or calculs.pharmacie_par_defaut(connexion)
         if not calculs.pharmacie_existe(connexion, code_pharmacie):
             raise ErreurDeChoix(f"pharmacie inconnue : {code_pharmacie}")

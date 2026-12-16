@@ -18,7 +18,7 @@ import page_ventes_tg
 import page_ventes_tg_globales
 from conftest import DOSSIER_PHASE3, DOSSIER_PROJET, sans_message
 from pages_html import calculs, rendu
-from pages_html.options import ErreurDeChoix, ouvrir_base
+from pages_html.options import TABLES_PREVISION, ErreurDeChoix, ouvrir_base, verifier_tables
 from chargement.chargement import charger_base
 from controle.orchestration import executer_phase1
 from donnees_essai import installer_jeu
@@ -208,6 +208,17 @@ def test_base_ouverte_en_lecture_seule(connexion):
         connexion.execute("DELETE FROM dim_produit")
     with pytest.raises(duckdb.Error):   # pas d'accès aux fichiers depuis le SQL
         connexion.execute("SELECT * FROM read_csv('/etc/hosts')")
+
+
+def test_base_trop_ancienne_message_clair(tmp_path, capsys):
+    """Une base construite avant l'ajout des analyses : message qui dit quoi relancer, pas d'erreur SQL."""
+    ancienne = tmp_path / "ancienne.duckdb"
+    with duckdb.connect(str(ancienne)) as connexion_ecriture:
+        connexion_ecriture.execute("CREATE TABLE dim_pharmacie AS SELECT 'PH0001' AS code_pharmacie")
+    with ouvrir_base(ancienne) as connexion_lecture, pytest.raises(ErreurDeChoix, match="relancer la phase 2"):
+        verifier_tables(connexion_lecture, TABLES_PREVISION)
+    assert page_prevision_ventes.main(["--base", str(ancienne), "--sortie", str(tmp_path / "pages")]) == 1
+    assert "trop ancienne" in capsys.readouterr().out
 
 
 def test_refuse_un_fichier_qui_n_est_pas_une_base(tmp_path):

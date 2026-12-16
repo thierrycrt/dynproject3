@@ -21,7 +21,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # dossier de la phase 3 (pages_html)
 
 from pages_html import calculs, rendu  # noqa: E402
-from pages_html.options import ErreurDeChoix, ajouter_options_communes, ouvrir_base  # noqa: E402
+from pages_html.options import (ErreurDeChoix, TABLES_MISES_EN_AVANT, ajouter_options_communes,  # noqa: E402
+                                ouvrir_base, verifier_tables)
 
 # (libellé affiché, nombre de semaines) ; la période par défaut est 12 mois, comme en V2.
 PERIODES = [("3 derniers mois", 13), ("6 derniers mois", 26), ("12 derniers mois", 52), ("24 derniers mois", 104)]
@@ -55,6 +56,7 @@ def main(arguments: list[str] | None = None) -> int:
 
     try:
         connexion = ouvrir_base(options.base)
+        verifier_tables(connexion, TABLES_MISES_EN_AVANT)
         if options.toutes:
             liste = calculs.pharmacies(connexion)
             codes = list(liste.loc[~liste["est_pharmacie_test"], "code_pharmacie"])

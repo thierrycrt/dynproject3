@@ -55,3 +55,20 @@ def ouvrir_base(chemin: Path) -> duckdb.DuckDBPyConnection:
     if chemin.suffix != ".duckdb" or not chemin.is_file():
         raise ErreurDeChoix(f"base introuvable : {chemin} (lancer d'abord charger.py)")
     return duckdb.connect(str(chemin), read_only=True, config={"enable_external_access": False})
+
+
+# Tables de la phase 2 dont chaque page a besoin.
+TABLES_MISES_EN_AVANT = ("fait_ventes_stock_semaine", "fait_diffusions", "fait_diffusions_semaine",
+                         "analyse_semaines_mises_en_avant", "dim_assortiment", "dim_tarif_vente")
+TABLES_RISQUE_RUPTURE = ("analyse_risque_rupture", "analyse_risque_rupture_synthese")
+TABLES_PREVISION = ("analyse_prevision_ventes", "analyse_prevision_evaluation", "analyse_prevision_categories",
+                    "fait_ventes_stock_semaine")
+
+
+def verifier_tables(connexion, tables: tuple[str, ...]) -> None:
+    """Refuse avec un message clair si la base a été construite avant l'ajout de ces tables."""
+    presentes = {ligne[0] for ligne in connexion.execute("SELECT table_name FROM information_schema.tables").fetchall()}
+    manquantes = [table for table in tables if table not in presentes]
+    if manquantes:
+        raise ErreurDeChoix(f"tables absentes de la base : {', '.join(manquantes)}. La base est trop ancienne : "
+                            "relancer la phase 2 (transformer.py --remplacer) puis charger.py --remplacer")

@@ -27,7 +27,8 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # dossier de la phase 3 (pages_html)
 
 from pages_html import calculs, rendu  # noqa: E402
-from pages_html.options import ErreurDeChoix, ajouter_options_communes, ouvrir_base  # noqa: E402
+from pages_html.options import (ErreurDeChoix, TABLES_PREVISION, ajouter_options_communes,  # noqa: E402
+                                ouvrir_base, verifier_tables)
 
 
 def generer(connexion, code_pharmacie: str, sortie: Path, avec_csv: bool = False, afficher=print) -> list[Path]:
@@ -73,6 +74,7 @@ def main(arguments: list[str] | None = None) -> int:
 
     try:
         connexion = ouvrir_base(options.base)
+        verifier_tables(connexion, TABLES_PREVISION)
         if options.toutes:
             liste = calculs.pharmacies(connexion)
             codes = list(liste.loc[~liste["est_pharmacie_test"], "code_pharmacie"])
