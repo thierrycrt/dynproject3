@@ -509,3 +509,45 @@ def nom_de_la_pharmacie(connexion, code_pharmacie: str) -> str:
 def produit_le_plus_mis_en_avant(connexion, code_pharmacie: str) -> str:
     """Le produit de la pharmacie qui a le plus de diffusions (produit par défaut de la page 1)."""
     return str(produits_de_la_pharmacie(connexion, code_pharmacie, None, 1)["code_produit"].iloc[0])
+
+
+# ---------------------------------------------------------------------------------- risque de rupture
+HORIZONS_RUPTURE = (15, 30, 60)
+
+
+def risques_rupture_de_la_pharmacie(connexion, code_pharmacie: str) -> dict:
+    """Résultat de la simulation de la phase 2 (risque_rupture.py) pour une pharmacie.
+
+    compteurs : les chiffres des tuiles (date du calcul, ruptures actuelles, probables et à surveiller par horizon) ;
+    produits  : tous les produits encore en stock, du plus au moins risqué à 15 jours.
+    Les produits déjà en rupture ne sont pas simulés : ils sont seulement comptés.
+    """
+    synthese = lire(connexion, """
+        SELECT date_calcul, ruptures_actuelles, produits_simules,
+               rupture_probable_15j, rupture_probable_30j, rupture_probable_60j,
+               a_surveiller_15j, a_surveiller_30j, a_surveiller_60j
+        FROM analyse_risque_rupture_synthese
+        WHERE code_pharmacie = ?""", [code_pharmacie])
+    produits = lire(connexion, """
+        SELECT code_produit, libelle, categorie, marque, code_fournisseur, stock_actuel, en_cours_fournisseur,
+               demande_moyenne_jour, couverture_jours,
+               proba_rupture_15j, proba_rupture_30j, proba_rupture_60j,
+               risque_15j, risque_30j, risque_60j,
+               proba_sans_commande_15j, proba_sans_commande_30j, proba_sans_commande_60j,
+               jour_rupture_median
+        FROM analyse_risque_rupture
+        WHERE code_pharmacie = ?
+        ORDER BY proba_rupture_15j DESC, couverture_jours ASC""", [code_pharmacie])
+    compteurs = {} if synthese.empty else synthese.iloc[0].to_dict()
+    return {"code_pharmacie": code_pharmacie, "compteurs": compteurs,
+            "produits": produits.astype(object).where(produits.notna(), None).to_dict(orient="records")}
+
+
+def selection_tuile(produits: list[dict], horizon: int, nombre: int) -> list[dict]:
+    """Les produits les plus à risque à l'horizon choisi ; à égalité, la plus faible couverture (règle de la V2)."""
+    if horizon not in HORIZONS_RUPTURE:
+        raise ValueError(f"horizon inconnu : {horizon} (choisir parmi {HORIZONS_RUPTURE})")
+    tries = sorted(produits, key=lambda produit: (-produit[f"proba_rupture_{horizon}j"],
+                                                 produit["couverture_jours"] if produit["couverture_jours"] is not None
+                                                 else float("inf")))
+    return tries[:nombre]

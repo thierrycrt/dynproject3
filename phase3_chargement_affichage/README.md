@@ -48,7 +48,7 @@ Chaque graphique a une info-bulle au survol et un bouton « Voir les données »
 
 ## Pages HTML reprises de la V2
 
-Trois scripts, rangés dans `scripts/`, écrivent des pages HTML autonomes dans `data/pages_html/`, avec le design de la V2.
+Quatre scripts, rangés dans `scripts/`, écrivent des pages HTML autonomes dans `data/pages_html/`, avec le design de la V2.
 Une page s'ouvre dans n'importe quel navigateur, sans serveur ni connexion internet.
 
 | Script | Page | Script V2 d'origine |
@@ -56,6 +56,7 @@ Une page s'ouvre dans n'importe quel navigateur, sans serveur ni connexion inter
 | `scripts/page_moyenne_ventes_produit.py` | moyenne des ventes d'un produit : semaines, mois, mises en avant | `moy_ventes_produit.py` |
 | `scripts/page_ventes_tg.py` | ventes d'une tête de gondole ou d'une vitrine : produits, occupation | `moy_fiche_emplacement.py` |
 | `scripts/page_ventes_tg_globales.py` | ventes de toutes les têtes de gondole : 3, 6, 12, 24 mois | `moy_ventes_tgs.py` |
+| `scripts/page_risques_rupture.py` | risque de rupture à 15, 30, 60 jours : compteurs, tuile, tableau (+ CSV avec `--csv`) | `risque_rupture.py` et `generer_tuile.py` |
 
 ```bash
 # 1. Moyenne des ventes d'un produit (défaut : le produit le plus mis en avant)
@@ -71,10 +72,14 @@ python phase3_chargement_affichage/scripts/page_ventes_tg.py --pharmacie PH0001 
 # 3. Ventes de toutes les têtes de gondole (3, 6, 12 et 24 derniers mois dans la même page)
 python phase3_chargement_affichage/scripts/page_ventes_tg_globales.py --pharmacie PH0001 --ouvrir
 python phase3_chargement_affichage/scripts/page_ventes_tg_globales.py --toutes
+
+# 4. Risque de rupture à 15, 30 et 60 jours (calculé en phase 2) : compteurs, tuile, tableau
+python phase3_chargement_affichage/scripts/page_risques_rupture.py --pharmacie PH0001 --ouvrir
+python phase3_chargement_affichage/scripts/page_risques_rupture.py --pharmacie PH0001 --tuile 8 --csv
 ```
 
 Options communes : `--base` (défaut `data/dynproject3.duckdb`), `--pharmacie`, `--sortie` (défaut `data/pages_html`), `--ouvrir`.
-Différence avec la V2 : pas de colonne « promo », la V3 n'a pas de données de promotion.
+Différences avec la V2 : pas de colonne « promo » (la V3 n'a pas de données de promotion) ; le risque de rupture est simulé en phase 2, le script ne fait que l'afficher.
 
 ## Sécurité
 
@@ -99,7 +104,7 @@ Différence avec la V2 : pas de colonne « promo », la V3 n'a pas de données d
 | `tableau_de_bord.py` | pages du tableau de bord |
 | `affichage/requetes.py` | toutes les requêtes SQL du tableau de bord |
 | `affichage/graphiques.py` | graphiques (couleurs testées pour le daltonisme) |
-| `scripts/page_*.py` | les 3 scripts de pages HTML (points d'entrée) |
+| `scripts/page_*.py` | les 4 scripts de pages HTML (points d'entrée) |
 | `pages_html/calculs.py` | calculs des pages (mêmes règles que la V2 ; copie de `api/analyses_v2.py`, vérifiée par test) |
 | `pages_html/rendu.py` | mise en page : données en JSON + modèle Jinja2 |
 | `pages_html/options.py` | options communes et vérifications des scripts |

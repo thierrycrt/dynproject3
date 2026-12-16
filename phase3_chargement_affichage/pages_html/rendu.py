@@ -39,6 +39,9 @@ ENVIRONNEMENT.policies["json.dumps_kwargs"] = {"sort_keys": False, "ensure_ascii
 PALETTE = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
 COULEUR_AUTRES = "#c4c9d2"
 SEMAINES_APRES_DIFFUSION = 4     # même valeur que la phase 2 (reference_mises_en_avant.py)
+HORIZONS_RUPTURE = (15, 30, 60)  # mêmes horizons que la phase 2 (risque_rupture.py)
+# Couleur d'un niveau de risque de rupture (couleurs de la tuile de la V2).
+COULEURS_RISQUE = {"probable": "#d9534f", "à surveiller": "#f0a33a", "faible": "#3fb6a8"}
 
 
 def preparer_pour_json(valeur):
@@ -113,6 +116,16 @@ def page_ventes_tg_globales(performances: list[dict], periode_par_defaut: int, n
         "ordre_des_series": premiers + ["AUTRES"],
     }
     return ecrire_page("ventes_tg_globales.html.j2", "ventes_tg_globales.js", donnees, nom_pharmacie, chemin)
+
+
+def page_risques_rupture(risques: dict, nombre_lignes_tuile: int, nom_pharmacie: str, chemin: Path) -> Path:
+    """Page 4. risques = calculs.risques_rupture_de_la_pharmacie(...).
+
+    Tous les produits sont dans la page : les choix d'horizon et de niveau se font sans recalcul.
+    """
+    donnees = {"risques": risques, "horizons": list(HORIZONS_RUPTURE), "couleurs_risque": COULEURS_RISQUE,
+               "nombre_lignes_tuile": nombre_lignes_tuile}
+    return ecrire_page("risques_rupture.html.j2", "risques_rupture.js", donnees, nom_pharmacie, chemin)
 
 
 def ouvrir(chemin: Path) -> None:

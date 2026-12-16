@@ -1,4 +1,4 @@
-"""Tests des 3 pages HTML reprises de la V2 : chiffres, fichiers produits et sécurité."""
+"""Tests des 4 pages HTML reprises de la V2 : chiffres, fichiers produits et sécurité."""
 from __future__ import annotations
 
 import importlib.util
@@ -11,6 +11,7 @@ import duckdb
 import pytest
 
 import page_moyenne_ventes_produit
+import page_risques_rupture
 import page_ventes_tg
 import page_ventes_tg_globales
 from conftest import DOSSIER_PHASE3, DOSSIER_PROJET, sans_message
@@ -81,6 +82,29 @@ def test_page_ventes_tg_globales(connexion, pharmacie, tmp_path):
         assert total_des_mois == pytest.approx(performance["indicateurs"]["montant_additionnel"], abs=1)
 
 
+def test_page_risques_rupture(connexion, pharmacie, tmp_path):
+    chemins = page_risques_rupture.generer(connexion, pharmacie, tmp_path, avec_csv=True, afficher=sans_message)
+    assert [chemin.name for chemin in chemins] == [f"risques_rupture_{pharmacie}.html", f"risques_rupture_{pharmacie}.csv"]
+    risques = donnees_de_la_page(chemins[0])["risques"]
+    # Tous les produits simulés sont dans la page, et les compteurs correspondent aux niveaux de risque.
+    assert len(risques["produits"]) == risques["compteurs"]["produits_simules"]
+    for horizon in calculs.HORIZONS_RUPTURE:
+        probables = sum(produit[f"risque_{horizon}j"] == "probable" for produit in risques["produits"])
+        assert probables == risques["compteurs"][f"rupture_probable_{horizon}j"]
+    # Le CSV a une ligne par produit (format Excel français).
+    assert len(chemins[1].read_text(encoding="utf-8-sig").splitlines()) == len(risques["produits"]) + 1
+
+
+def test_selection_de_la_tuile_comme_la_v2():
+    produits = [{"code_produit": "A", "proba_rupture_15j": 0.9, "couverture_jours": 8.0},
+                {"code_produit": "B", "proba_rupture_15j": 0.9, "couverture_jours": 2.0},
+                {"code_produit": "C", "proba_rupture_15j": 0.1, "couverture_jours": 1.0}]
+    # Le plus risqué d'abord ; à égalité, la plus faible couverture.
+    assert [produit["code_produit"] for produit in calculs.selection_tuile(produits, 15, 2)] == ["B", "A"]
+    with pytest.raises(ValueError):
+        calculs.selection_tuile(produits, 7, 2)
+
+
 def test_memes_chiffres_que_l_api(connexion, pharmacie):
     """calculs.py est la copie de api/analyses_v2.py : les deux doivent donner les mêmes chiffres."""
     specification = importlib.util.spec_from_file_location("analyses_v2_api", DOSSIER_PROJET / "api" / "analyses_v2.py")
@@ -98,10 +122,18 @@ def test_scripts_en_ligne_de_commande(chaine, tmp_path, capsys):
     assert page_moyenne_ventes_produit.main(options) == 0
     assert page_ventes_tg.main(options + ["--tous"]) == 0
     assert page_ventes_tg_globales.main(options + ["--toutes"]) == 0
+    assert page_risques_rupture.main(options + ["--toutes", "--tuile", "8"]) == 0
     noms = sorted(chemin.name for chemin in tmp_path.iterdir())
     assert any(nom.startswith("moyenne_ventes_") for nom in noms)
     assert sum(nom.startswith("ventes_tg_PH") for nom in noms) >= 2
     assert sum(nom.startswith("ventes_tg_globales_") for nom in noms) == 3     # 3 pharmacies, sans la pharmacie test
+    assert sum(nom.startswith("risques_rupture_") for nom in noms) == 3
+
+
+def test_lignes_de_la_tuile_bornees(chaine, tmp_path):
+    for valeur in ["0", "21", "-3", "cinq"]:
+        with pytest.raises(SystemExit):
+            page_risques_rupture.main(["--base", str(chaine["base"]), "--sortie", str(tmp_path), "--tuile", valeur])
 
 
 def test_produit_inconnu_ignore(chaine, tmp_path, capsys):
@@ -169,7 +201,7 @@ def test_pages_sans_ressource_exterieure_et_sans_innerhtml():
 def test_javascript_sans_erreur_de_syntaxe(tmp_path):
     """Chaque page = outils communs + script de la page : on vérifie la syntaxe de l'ensemble."""
     outils = (DOSSIER_MODELES / "outils_pages.js").read_text(encoding="utf-8")
-    for nom in ("moyenne_ventes_produit.js", "ventes_tg.js", "ventes_tg_globales.js"):
+    for nom in ("moyenne_ventes_produit.js", "ventes_tg.js", "ventes_tg_globales.js", "risques_rupture.js"):
         assemblage = tmp_path / nom
         assemblage.write_text(outils + "\n" + (DOSSIER_MODELES / nom).read_text(encoding="utf-8"), encoding="utf-8")
         resultat = subprocess.run(["node", "--check", str(assemblage)], capture_output=True, text=True, check=False)
