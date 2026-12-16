@@ -8,9 +8,9 @@ Un sélecteur bascule entre 3, 6, 12 et 24 derniers mois (tout est calculé à l
 Un fichier par pharmacie : data/pages_html/ventes_tg_globales_<pharmacie>.html
 
 Usage (depuis la racine du dépôt, après charger.py) :
-  python phase3_chargement_affichage/page_ventes_tg_globales.py --ouvrir
-  python phase3_chargement_affichage/page_ventes_tg_globales.py --pharmacie PH0002 --ouvrir
-  python phase3_chargement_affichage/page_ventes_tg_globales.py --toutes        (une page par pharmacie)
+  python phase3_chargement_affichage/scripts/page_ventes_tg_globales.py --ouvrir
+  python phase3_chargement_affichage/scripts/page_ventes_tg_globales.py --pharmacie PH0002 --ouvrir
+  python phase3_chargement_affichage/scripts/page_ventes_tg_globales.py --toutes        (une page par pharmacie)
 """
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ import argparse
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # dossier de la phase 3 (pages_html)
 
 from pages_html import calculs, rendu  # noqa: E402
 from pages_html.options import ErreurDeChoix, ajouter_options_communes, ouvrir_base  # noqa: E402
