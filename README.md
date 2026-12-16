@@ -24,44 +24,113 @@ et l'étude [docs/ETUDE_API.md](docs/ETUDE_API.md). Étape 1 (lecture) ✅ ; ét
 Un **front HTML simple** (rien à installer) lit ces résultats dans le navigateur :
 `python -m api.lancer_api --sans-cle`, puis ouvrir http://127.0.0.1:8000/ — voir [front_html/README.md](front_html/README.md).
 
-## Démarrage rapide
+## Commandes importantes
+
+Toutes les commandes se lancent **depuis la racine du dépôt**, dans l'environnement virtuel.
+Sous Windows (PowerShell), remplacer `/` par `\` dans les chemins si besoin.
+
+### 1. Installer l'environnement (une fois)
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate                 # Windows : .venv\Scripts\activate
-pip install -r phase0_construction_donnees/requirements.txt
-python -m pytest phase0_construction_donnees
-python phase0_construction_donnees/construire_donnees.py --sortie data/brut            # jeu propre
-python phase0_construction_donnees/construire_donnees.py --sortie data/brut_erreurs --erreurs   # avec erreurs pour la phase 1
-```
-
-Puis la phase 1 :
-
-```bash
+source .venv/bin/activate                    # Windows : .venv\Scripts\activate
 pip install -r phase1_extraction_controle/requirements.txt
-python -m pytest phase1_extraction_controle
-python phase1_extraction_controle/extraire_et_controler.py --source data/brut --sortie data/controle
-```
-
-Puis la phase 2 :
-
-```bash
 pip install -r phase2_transformation/requirements.txt
-python -m pytest phase2_transformation
-python phase2_transformation/transformer.py --controle data/controle --sortie data/entrepot
+pip install -r phase3_chargement_affichage/requirements.txt
+pip install -r api/requirements.txt
 ```
 
-Puis la phase 3 (tableau de bord sur http://127.0.0.1:8501) :
+### 2. Lancer la chaîne de données
+
+Les données brutes sont dans `data/brut` (ou `data/brut_erreurs` pour un jeu avec erreurs à corriger).
 
 ```bash
-pip install -r phase3_chargement_affichage/requirements.txt
-python -m pytest phase3_chargement_affichage
-python phase3_chargement_affichage/charger.py --entrepot data/entrepot --controle data/controle --base data/dynproject3.duckdb
+# Phase 1 : extraction et contrôle (data/brut -> data/controle), environ 2 min
+python phase1_extraction_controle/extraire_et_controler.py --source data/brut --sortie data/controle --remplacer
+
+# Phase 2 : transformation (data/controle -> data/entrepot), environ 10 min sur le jeu complet
+python phase2_transformation/transformer.py --controle data/controle --sortie data/entrepot --remplacer
+
+# Phase 3 : chargement de la base (data/entrepot -> data/dynproject3.duckdb), quelques secondes
+python phase3_chargement_affichage/charger.py --entrepot data/entrepot --controle data/controle --base data/dynproject3.duckdb --remplacer
+```
+
+Contrôles de qualité (sur un jeu avec erreurs injectées et sa vérité terrain) :
+
+```bash
+python phase1_extraction_controle/evaluer_controles.py --source data/brut_erreurs --controle data/controle
+python phase2_transformation/evaluer_effet_mises_en_avant.py --source data/brut_erreurs --entrepot data/entrepot
+```
+
+### 3. Tableau de bord Streamlit
+
+```bash
 streamlit run phase3_chargement_affichage/tableau_de_bord.py --server.address 127.0.0.1 --client.toolbarMode viewer
 ```
 
-Les tests se lancent phase par phase : chaque phase a son propre `conftest.py`.
+Ouvrir **http://127.0.0.1:8501** (lecture seule, ouvert seulement sur l'ordinateur local). Arrêt : `Ctrl+C`.
 
-Ou avec Docker : `mkdir data`, puis `docker compose run --rm phase0`, `phase1` et `phase2` ; pour la phase 3, voir son README.
+### 4. API et front HTML
 
-Les données générées vont dans `data/`, ignoré par git : elles se reconstruisent à l'identique avec la même `--graine`.
+En local, sans clé :
+
+```bash
+python -m api.lancer_api --sans-cle                  # port 8000 par défaut
+python -m api.lancer_api --sans-cle --port 8001      # autre port
+```
+
+Avec des clés (voir [api/README.md](api/README.md)) :
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(32))"          # générer une clé
+export DYNPROJECT_API_CLES="thierry:execution:<clé n°1>,front:lecture:<clé n°2>"
+# Windows (PowerShell) : $env:DYNPROJECT_API_CLES = "thierry:execution:<clé n°1>,front:lecture:<clé n°2>"
+python -m api.lancer_api
+```
+
+| Adresse | Contenu |
+|---|---|
+| http://127.0.0.1:8000/ | front HTML (redirige vers `/front/`) |
+| http://127.0.0.1:8000/front/#fiche-produit | pages « Analyses V2 » : `#fiche-produit`, `#fiche-emplacement`, `#parc`, `#prevision`, `#risques-rupture`, `#tuile` |
+| http://127.0.0.1:8000/docs | documentation interactive de l'API (Swagger) |
+| http://127.0.0.1:8000/api/v1/sante | état de l'API (sans clé) |
+| http://127.0.0.1:8000/api/v1/etat | état des phases (dossiers présents ou non) |
+
+Lancer une phase par l'API (clé `execution`) :
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/v1/phases/1/executions -H "X-API-Key: <clé>" -H "Content-Type: application/json" -d "{}"   # phases 1, 2 ou 3
+curl http://127.0.0.1:8000/api/v1/executions -H "X-API-Key: <clé>"      # suivre les exécutions
+```
+
+### 5. Tests
+
+Chaque partie a son propre `conftest.py` : on lance les tests partie par partie.
+
+```bash
+python -m pytest phase1_extraction_controle
+python -m pytest phase2_transformation
+python -m pytest phase3_chargement_affichage
+python -m pytest api
+node --test front_html/tests/outils.test.js          # si Node.js est installé
+```
+
+### 6. Avec Docker
+
+```bash
+docker compose run --rm phase1                       # data/brut -> data/controle
+docker compose run --rm phase2                       # data/controle -> data/entrepot
+docker compose run --rm phase3 python charger.py --entrepot /app/data/entrepot --controle /app/data/controle --base /app/data/dynproject3.duckdb --remplacer
+docker compose up tableau_de_bord                    # http://127.0.0.1:8501
+docker compose up api                                # http://127.0.0.1:8000/docs (clés : variable DYNPROJECT_API_CLES)
+```
+
+### 7. Git
+
+```bash
+git checkout -b ma-branche                           # travailler sur une branche
+git pull origin main                                 # récupérer main
+git push origin --delete nom-de-branche              # supprimer une branche sur GitHub
+```
+
+Le dossier `data/` est ignoré par git.
