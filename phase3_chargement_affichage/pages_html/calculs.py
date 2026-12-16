@@ -551,3 +551,89 @@ def selection_tuile(produits: list[dict], horizon: int, nombre: int) -> list[dic
                                                  produit["couverture_jours"] if produit["couverture_jours"] is not None
                                                  else float("inf")))
     return tries[:nombre]
+
+
+# ---------------------------------------------------------------------------------- prévision des ventes
+METHODE_MODELE = "modèle"
+SEMAINES_HISTORIQUE = 12     # semaines passées affichées avant les 4 semaines prévues
+
+
+def prevision_des_ventes(connexion, code_pharmacie: str, semaines_historique: int = SEMAINES_HISTORIQUE) -> dict:
+    """Résultat de la prévision de la phase 2 (prevision.py) pour une pharmacie, avec l'historique récent.
+
+    evaluation : erreur de chaque méthode par horizon sur les semaines de test ;
+    categories : erreur du modèle par catégorie ;
+    produits   : pour chaque produit, la demande des dernières semaines, la demande prévue des 4 semaines à venir,
+                 le stock et les commandes en cours de la dernière semaine connue.
+    Moins de 86 semaines de données : la phase 2 n'a pas pu prévoir, « disponible » vaut False.
+    """
+    evaluation = lire(connexion, """
+        SELECT methode, horizon, mae, wape_pourcent, biais_pourcent, debut_test, fin_test
+        FROM analyse_prevision_evaluation
+        WHERE code_pharmacie = ?
+        ORDER BY methode, horizon""", [code_pharmacie])
+    if evaluation.empty:
+        return {"code_pharmacie": code_pharmacie, "disponible": False}
+    categories = lire(connexion, """
+        SELECT categorie, mae, wape_pourcent, biais_pourcent
+        FROM analyse_prevision_categories
+        WHERE code_pharmacie = ?
+        ORDER BY wape_pourcent""", [code_pharmacie])
+    previsions = lire(connexion, """
+        SELECT code_produit, CAST(horizon AS INTEGER) AS horizon, CAST(semaine_cible AS DATE) AS semaine_cible,
+               demande_derniere_semaine, moyenne_4_semaines, demande_prevue
+        FROM analyse_prevision_ventes
+        WHERE code_pharmacie = ?
+        ORDER BY code_produit, horizon""", [code_pharmacie])
+    derniere_semaine = pd.Timestamp(previsions["semaine_cible"].min()) - SEMAINE
+    premiere_semaine = derniere_semaine - (semaines_historique - 1) * SEMAINE
+    historique = lire(connexion, """
+        SELECT code_produit, semaine, demande, quantite_vendue, stock_fin, en_cours_fournisseur
+        FROM fait_ventes_stock_semaine
+        WHERE code_pharmacie = ? AND semaine BETWEEN ? AND ?
+        ORDER BY code_produit, semaine""", [code_pharmacie, premiere_semaine.date(), derniere_semaine.date()])
+    historique["semaine"] = pd.to_datetime(historique["semaine"])
+    identites = lire(connexion, """
+        SELECT code_produit, libelle, categorie
+        FROM dim_produit
+        WHERE code_produit IN (SELECT code_produit FROM analyse_prevision_ventes WHERE code_pharmacie = ?)""",
+                     [code_pharmacie]).set_index("code_produit")
+
+    semaines_passees = list(pd.date_range(premiere_semaine, derniere_semaine, freq="7D"))
+    demande_passee = (historique.pivot_table(index="code_produit", columns="semaine", values="demande", aggfunc="sum")
+                      .reindex(columns=semaines_passees).fillna(0))
+    situation = historique[historique["semaine"] == derniere_semaine].set_index("code_produit")
+
+    produits = []
+    for code_produit, lignes in previsions.groupby("code_produit"):
+        demande_prevue = [arrondi(valeur) for valeur in lignes.sort_values("horizon")["demande_prevue"]]
+        total_prevu = round(float(sum(demande_prevue)), 1)
+        stock = int(situation.at[code_produit, "stock_fin"]) if code_produit in situation.index else 0
+        en_cours = int(situation.at[code_produit, "en_cours_fournisseur"]) if code_produit in situation.index else 0
+        produits.append({
+            "code_produit": code_produit,
+            "libelle": identites.at[code_produit, "libelle"] if code_produit in identites.index else code_produit,
+            "categorie": identites.at[code_produit, "categorie"] if code_produit in identites.index else "",
+            "demande_derniere_semaine": arrondi(lignes["demande_derniere_semaine"].iloc[0]),
+            "moyenne_4_semaines": arrondi(lignes["moyenne_4_semaines"].iloc[0]),
+            "demande_passee": [int(valeur) for valeur in demande_passee.loc[code_produit]]
+            if code_produit in demande_passee.index else [0] * len(semaines_passees),
+            "demande_prevue": demande_prevue,
+            "demande_prevue_4_semaines": total_prevu,
+            "stock_fin": stock,
+            "en_cours_fournisseur": en_cours,
+            # Indication simple : ce qui manque pour couvrir la prévision avec le stock et les commandes en cours.
+            # Un stock négatif (erreur de saisie) compte pour 0.
+            "manque_estime": max(0, round(total_prevu - max(stock, 0) - en_cours)),
+        })
+    produits.sort(key=lambda produit: (-produit["demande_prevue_4_semaines"], produit["code_produit"]))
+
+    semaines_cibles = sorted(pd.to_datetime(previsions["semaine_cible"].unique()))
+    return {
+        "code_pharmacie": code_pharmacie, "disponible": True,
+        "semaines_passees": [semaine.date() for semaine in semaines_passees],
+        "semaines_prevues": [semaine.date() for semaine in semaines_cibles],
+        "evaluation": evaluation.astype(object).where(evaluation.notna(), None).to_dict(orient="records"),
+        "categories": categories.astype(object).where(categories.notna(), None).to_dict(orient="records"),
+        "produits": produits,
+    }

@@ -93,6 +93,10 @@ python phase3_chargement_affichage/scripts/page_ventes_tg_globales.py --toutes
 # 4. Risque de rupture à 15, 30 et 60 jours (calculé en phase 2) : compteurs, tuile, tableau
 python phase3_chargement_affichage/scripts/page_risques_rupture.py --pharmacie PH0001 --ouvrir
 python phase3_chargement_affichage/scripts/page_risques_rupture.py --pharmacie PH0001 --tuile 8 --csv
+
+# 5. Prévision des ventes des 4 semaines à venir (calculée en phase 2, il faut au moins 86 semaines de données)
+python phase3_chargement_affichage/scripts/page_prevision_ventes.py --pharmacie PH0001 --ouvrir
+python phase3_chargement_affichage/scripts/page_prevision_ventes.py --toutes --csv
 ```
 
 ### 4. API et front HTML

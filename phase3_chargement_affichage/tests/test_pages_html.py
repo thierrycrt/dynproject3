@@ -1,6 +1,7 @@
-"""Tests des 4 pages HTML reprises de la V2 : chiffres, fichiers produits et sécurité."""
+"""Tests des 5 pages HTML reprises de la V2 : chiffres, fichiers produits et sécurité."""
 from __future__ import annotations
 
+import datetime as dt
 import importlib.util
 import json
 import re
@@ -11,12 +12,17 @@ import duckdb
 import pytest
 
 import page_moyenne_ventes_produit
+import page_prevision_ventes
 import page_risques_rupture
 import page_ventes_tg
 import page_ventes_tg_globales
 from conftest import DOSSIER_PHASE3, DOSSIER_PROJET, sans_message
 from pages_html import calculs, rendu
 from pages_html.options import ErreurDeChoix, ouvrir_base
+from chargement.chargement import charger_base
+from controle.orchestration import executer_phase1
+from donnees_essai import installer_jeu
+from transformation.execution import executer_phase2
 
 DOSSIER_MODELES = DOSSIER_PHASE3 / "pages_html" / "modeles"
 
@@ -31,6 +37,19 @@ def connexion(chaine):
 @pytest.fixture(scope="module")
 def pharmacie(connexion) -> str:
     return calculs.pharmacie_par_defaut(connexion)
+
+
+@pytest.fixture(scope="module")
+def base_deux_ans(tmp_path_factory):
+    """Base sur le jeu « phase2 » (2 ans) : assez de semaines pour que la phase 2 fasse la prévision (environ 40 s)."""
+    racine = tmp_path_factory.mktemp("deux_ans")
+    installer_jeu("phase2", racine / "source")
+    executer_phase1(racine / "source", racine / "controle", dt.date(2026, 1, 15), afficher=sans_message)
+    executer_phase2(racine / "controle", racine / "entrepot", afficher=sans_message)
+    charger_base(racine / "entrepot", racine / "controle", racine / "base.duckdb", afficher=sans_message)
+    connexion_lecture = ouvrir_base(racine / "base.duckdb")
+    yield connexion_lecture
+    connexion_lecture.close()
 
 
 def donnees_de_la_page(chemin) -> dict:
@@ -103,6 +122,33 @@ def test_selection_de_la_tuile_comme_la_v2():
     assert [produit["code_produit"] for produit in calculs.selection_tuile(produits, 15, 2)] == ["B", "A"]
     with pytest.raises(ValueError):
         calculs.selection_tuile(produits, 7, 2)
+
+
+def test_page_prevision_ventes(base_deux_ans, tmp_path):
+    pharmacie = calculs.pharmacie_par_defaut(base_deux_ans)
+    chemins = page_prevision_ventes.generer(base_deux_ans, pharmacie, tmp_path, avec_csv=True, afficher=sans_message)
+    prevision = donnees_de_la_page(chemins[0])["prevision"]
+    assert prevision["disponible"] and len(prevision["semaines_prevues"]) == 4 and len(prevision["semaines_passees"]) == 12
+    # Les 4 semaines prévues suivent la dernière semaine connue.
+    assert dt.date.fromisoformat(prevision["semaines_prevues"][0]) - dt.date.fromisoformat(prevision["semaines_passees"][-1]) \
+        == dt.timedelta(weeks=1)
+    # Le total de la page = la somme de la table de la phase 2.
+    total_base = base_deux_ans.execute("SELECT SUM(demande_prevue) FROM analyse_prevision_ventes WHERE code_pharmacie = ?",
+                                       [pharmacie]).fetchone()[0]
+    total_page = sum(sum(produit["demande_prevue"]) for produit in prevision["produits"])
+    assert total_page == pytest.approx(total_base, abs=1)
+    for produit in prevision["produits"]:
+        attendu = max(0, round(produit["demande_prevue_4_semaines"] - max(produit["stock_fin"], 0) - produit["en_cours_fournisseur"]))
+        assert produit["manque_estime"] == attendu
+    assert len(chemins[1].read_text(encoding="utf-8-sig").splitlines()) == len(prevision["produits"]) + 1
+
+
+def test_prevision_absente_si_moins_de_86_semaines(connexion, pharmacie, tmp_path, chaine, capsys):
+    """Le petit jeu (1 an) n'a pas de prévision : le script le dit et n'écrit rien."""
+    assert calculs.prevision_des_ventes(connexion, pharmacie) == {"code_pharmacie": pharmacie, "disponible": False}
+    assert page_prevision_ventes.main(["--base", str(chaine["base"]), "--sortie", str(tmp_path)]) == 1
+    assert "86 semaines" in capsys.readouterr().out
+    assert list(tmp_path.iterdir()) == []
 
 
 def test_memes_chiffres_que_l_api(connexion, pharmacie):
@@ -201,7 +247,7 @@ def test_pages_sans_ressource_exterieure_et_sans_innerhtml():
 def test_javascript_sans_erreur_de_syntaxe(tmp_path):
     """Chaque page = outils communs + script de la page : on vérifie la syntaxe de l'ensemble."""
     outils = (DOSSIER_MODELES / "outils_pages.js").read_text(encoding="utf-8")
-    for nom in ("moyenne_ventes_produit.js", "ventes_tg.js", "ventes_tg_globales.js", "risques_rupture.js"):
+    for nom in ("moyenne_ventes_produit.js", "ventes_tg.js", "ventes_tg_globales.js", "risques_rupture.js", "prevision_ventes.js"):
         assemblage = tmp_path / nom
         assemblage.write_text(outils + "\n" + (DOSSIER_MODELES / nom).read_text(encoding="utf-8"), encoding="utf-8")
         resultat = subprocess.run(["node", "--check", str(assemblage)], capture_output=True, text=True, check=False)

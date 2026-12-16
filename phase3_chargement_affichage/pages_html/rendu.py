@@ -128,6 +128,12 @@ def page_risques_rupture(risques: dict, nombre_lignes_tuile: int, nom_pharmacie:
     return ecrire_page("risques_rupture.html.j2", "risques_rupture.js", donnees, nom_pharmacie, chemin)
 
 
+def page_prevision_ventes(prevision: dict, nom_pharmacie: str, chemin: Path) -> Path:
+    """Page 5. prevision = calculs.prevision_des_ventes(...) (avec « disponible » à True)."""
+    donnees = {"prevision": prevision, "methode_modele": "modèle"}
+    return ecrire_page("prevision_ventes.html.j2", "prevision_ventes.js", donnees, nom_pharmacie, chemin)
+
+
 def ouvrir(chemin: Path) -> None:
     """Ouvre la page dans le navigateur par défaut."""
     adresse = Path(chemin).resolve().as_uri()
