@@ -70,6 +70,27 @@ streamlit run phase3_chargement_affichage/tableau_de_bord.py --server.address 12
 
 Ouvrir **http://127.0.0.1:8501** (lecture seule, ouvert seulement sur l'ordinateur local). Arrêt : `Ctrl+C`.
 
+### 3 bis. Pages HTML reprises de la V2
+
+Après le chargement, chaque script écrit une page HTML autonome dans `data/pages_html/`
+(s'ouvre dans le navigateur, sans serveur). `--ouvrir` l'ouvre tout de suite.
+
+```bash
+# 1. Moyenne des ventes d'un produit (défaut : le produit le plus mis en avant)
+python phase3_chargement_affichage/page_moyenne_ventes_produit.py --pharmacie PH0001 --ouvrir
+python phase3_chargement_affichage/page_moyenne_ventes_produit.py --pharmacie PH0001 --liste
+python phase3_chargement_affichage/page_moyenne_ventes_produit.py --pharmacie PH0001 --produit PARA0060 --semaines 104
+
+# 2. Ventes d'une tête de gondole ou d'une vitrine
+python phase3_chargement_affichage/page_ventes_tg.py --pharmacie PH0001 --liste
+python phase3_chargement_affichage/page_ventes_tg.py --pharmacie PH0001 --emplacement PH0001-TG04 --ouvrir
+python phase3_chargement_affichage/page_ventes_tg.py --pharmacie PH0001 --tous
+
+# 3. Ventes de toutes les têtes de gondole (3, 6, 12 et 24 derniers mois dans la même page)
+python phase3_chargement_affichage/page_ventes_tg_globales.py --pharmacie PH0001 --ouvrir
+python phase3_chargement_affichage/page_ventes_tg_globales.py --toutes
+```
+
 ### 4. API et front HTML
 
 En local, sans clé :

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<!-- Aucun chargement extérieur : la page n'utilise que ce fichier. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>Moyenne des ventes d'un produit — {{ pharmacie }}</title>
+<style>
+{% include "style_fiches.css" %}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="carte">
+    <div class="sous-titre">{{ pharmacie }}</div>
+    <h1 id="titre"></h1>
+    <div class="sous-titre" id="identite"></div>
+  </div>
+
+  <div class="indicateurs" id="indicateurs"></div>
+
+  <div class="carte">
+    <div class="entete">
+      <div>
+        <h2>Ventes hebdomadaires et périodes de mise en avant</h2>
+        <div class="sous-titre">Unités vendues par semaine · les bandes orange marquent les passages en tête de gondole ou en vitrine</div>
+      </div>
+      <div class="legende">
+        <span><i class="carre" style="background:var(--mise-en-avant)"></i>Semaine mise en avant</span>
+        <span><i class="carre" style="background:var(--hors)"></i>Hors mise en avant</span>
+        <span><i class="tirets"></i>Référence sans mise en avant</span>
+      </div>
+    </div>
+    <div class="info" id="info-semaines">Survolez une barre pour voir le détail de la semaine.</div>
+    <svg id="graphique-semaines" viewBox="0 0 1150 420" role="img" aria-label="Ventes par semaine"></svg>
+  </div>
+
+  <div class="deux-colonnes">
+    <div class="carte">
+      <h2>Ventes mensuelles</h2>
+      <div class="sous-titre">Unités vendues pendant les semaines mises en avant et les autres semaines du mois</div>
+      <div class="legende" style="margin-top:8px">
+        <span><i class="carre" style="background:var(--hors)"></i>Semaines sans mise en avant</span>
+        <span><i class="carre" style="background:var(--mise-en-avant)"></i>Semaines mises en avant</span>
+      </div>
+      <div class="info" id="info-mois">Survolez un mois pour voir le détail.</div>
+      <svg id="graphique-mois" viewBox="0 0 560 300" role="img" aria-label="Ventes par mois"></svg>
+      <div class="note" id="note-mois"></div>
+    </div>
+
+    <div class="carte">
+      <h2>Mises en avant de la période</h2>
+      <div class="sous-titre">Écart = ventes des semaines mises en avant / référence sans mise en avant − 1</div>
+      <table>
+        <thead><tr>
+          <th>Période</th><th>Emplacement · campagne</th>
+          <th class="num">Vendu</th><th class="num">Réf.</th><th class="num">Écart</th><th>Conditions</th>
+        </tr></thead>
+        <tbody id="tableau-diffusions"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="carte">
+    <h2>Points d'attention pour l'interprétation</h2>
+    <ul class="attention" id="attention"></ul>
+  </div>
+
+</div>
+
+<!-- Données calculées par Python (phase 3, pages_html/calculs.py) : du JSON, jamais exécuté. -->
+<script id="donnees" type="application/json">{{ donnees | tojson }}</script>
+<script>
+{{ script }}
+</script>
+</body>
+</html>
