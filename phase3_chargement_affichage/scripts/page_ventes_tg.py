@@ -7,9 +7,9 @@ et points d'attention.
 Un fichier par emplacement : data/pages_html/ventes_tg_<emplacement>_<pharmacie>.html
 
 Usage (depuis la racine du dépôt, après charger.py) :
-  python phase3_chargement_affichage/page_ventes_tg.py --liste                       (emplacements de la pharmacie)
-  python phase3_chargement_affichage/page_ventes_tg.py --pharmacie PH0002 --emplacement PH0002-TG03 --ouvrir
-  python phase3_chargement_affichage/page_ventes_tg.py --pharmacie PH0003 --tous     (une page par emplacement)
+  python phase3_chargement_affichage/scripts/page_ventes_tg.py --liste                       (emplacements de la pharmacie)
+  python phase3_chargement_affichage/scripts/page_ventes_tg.py --pharmacie PH0002 --emplacement PH0002-TG03 --ouvrir
+  python phase3_chargement_affichage/scripts/page_ventes_tg.py --pharmacie PH0003 --tous     (une page par emplacement)
 """
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ import argparse
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # dossier de la phase 3 (pages_html)
 
 from pages_html import calculs, rendu  # noqa: E402
 from pages_html.options import (ErreurDeChoix, ajouter_options_communes, code_valide,  # noqa: E402

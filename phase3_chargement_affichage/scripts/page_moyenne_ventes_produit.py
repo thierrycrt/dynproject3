@@ -7,10 +7,10 @@ et des points d'attention. Le détail s'affiche au survol de la souris.
 Un fichier par produit : data/pages_html/moyenne_ventes_<produit>_<pharmacie>.html
 
 Usage (depuis la racine du dépôt, après charger.py) :
-  python phase3_chargement_affichage/page_moyenne_ventes_produit.py --ouvrir
-  python phase3_chargement_affichage/page_moyenne_ventes_produit.py --pharmacie PH0002 --produit PARA0013 --ouvrir
-  python phase3_chargement_affichage/page_moyenne_ventes_produit.py --pharmacie PH0003 --produits PARA0005 PARA0060 --semaines 104
-  python phase3_chargement_affichage/page_moyenne_ventes_produit.py --liste        (produits les plus mis en avant)
+  python phase3_chargement_affichage/scripts/page_moyenne_ventes_produit.py --ouvrir
+  python phase3_chargement_affichage/scripts/page_moyenne_ventes_produit.py --pharmacie PH0002 --produit PARA0013 --ouvrir
+  python phase3_chargement_affichage/scripts/page_moyenne_ventes_produit.py --pharmacie PH0003 --produits PARA0005 PARA0060 --semaines 104
+  python phase3_chargement_affichage/scripts/page_moyenne_ventes_produit.py --liste        (produits les plus mis en avant)
 """
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ import argparse
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # dossier de la phase 3 (pages_html)
 
 from pages_html import calculs, rendu  # noqa: E402
 from pages_html.options import (ErreurDeChoix, ajouter_options_communes, code_valide,  # noqa: E402

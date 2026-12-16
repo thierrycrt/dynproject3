@@ -10,6 +10,7 @@ import pytest
 DOSSIER_PHASE3 = Path(__file__).resolve().parents[1]
 DOSSIER_PROJET = DOSSIER_PHASE3.parent
 sys.path.insert(0, str(DOSSIER_PHASE3))
+sys.path.insert(0, str(DOSSIER_PHASE3 / "scripts"))   # scripts des pages HTML
 sys.path.insert(0, str(DOSSIER_PROJET / "phase2_transformation"))
 sys.path.insert(0, str(DOSSIER_PROJET / "phase1_extraction_controle"))
 sys.path.insert(0, str(DOSSIER_PROJET / "donnees_essai"))
