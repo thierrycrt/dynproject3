@@ -29,12 +29,6 @@ def lancer(requete: Request, reponse: Response, utilisateur: Utilisateur, numero
     return execution
 
 
-@routeur.post("/phases/0/executions", response_model=schemas.Execution, status_code=202, responses=REPONSES_LANCEMENT,
-              summary="Lancer la phase 0 : construction des données (remplace data/brut)")
-def lancer_phase0(requete: Request, reponse: Response, utilisateur: Executant, parametres: schemas.ParametresPhase0):
-    return lancer(requete, reponse, utilisateur, [0], parametres.model_dump())
-
-
 @routeur.post("/phases/1/executions", response_model=schemas.Execution, status_code=202, responses=REPONSES_LANCEMENT,
               summary="Lancer la phase 1 : extraction et contrôle (data/brut -> data/controle)")
 def lancer_phase1(requete: Request, reponse: Response, utilisateur: Executant,
@@ -55,9 +49,10 @@ def lancer_phase3(requete: Request, reponse: Response, utilisateur: Executant):
 
 
 @routeur.post("/chaine/executions", response_model=schemas.Execution, status_code=202, responses=REPONSES_LANCEMENT,
-              summary="Lancer toute la chaîne : phases 0, 1, 2 et 3 à la suite")
-def lancer_chaine(requete: Request, reponse: Response, utilisateur: Executant, parametres: schemas.ParametresChaine):
-    return lancer(requete, reponse, utilisateur, [0, 1, 2, 3], parametres.model_dump())
+              summary="Lancer toute la chaîne : phases 1, 2 et 3 à la suite (depuis data/brut)")
+def lancer_chaine(requete: Request, reponse: Response, utilisateur: Executant,
+                  parametres: schemas.ParametresPhase1 | None = None):
+    return lancer(requete, reponse, utilisateur, [1, 2, 3], (parametres or schemas.ParametresPhase1()).model_dump())
 
 
 @routeur.get("/executions", response_model=list[schemas.Execution], summary="Dernières exécutions")

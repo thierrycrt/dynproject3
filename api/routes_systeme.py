@@ -14,7 +14,7 @@ routeur = APIRouter(prefix="/api/v1", tags=["Système"])
 
 # Phase -> (nom, fichier qui prouve que la phase a produit un résultat).
 PREUVES_DES_PHASES = {
-    0: ("Construction des données", ("brut", "manifeste.json")),
+    0: ("Données brutes (data/brut)", ("brut", "manifeste.json")),
     1: ("Extraction et contrôle", ("controle", "manifeste.json")),
     2: ("Transformation", ("entrepot", "manifeste.json")),
     3: ("Chargement", None),     # la preuve est la base elle-même

@@ -170,21 +170,14 @@ Toutes les routes commencent par `/api/v1`. Les champs JSON sont en `camelCase` 
 
 | Route | Clé | Rôle |
 |---|---|---|
-| `POST /phases/0/executions` | exécution | construction des données (remplace `data/brut`) ; corps JSON facultatif ci-dessous |
 | `POST /phases/1/executions` | exécution | extraction et contrôle ; corps facultatif `{"dateExtraction": "AAAA-MM-JJ"}` |
 | `POST /phases/2/executions` | exécution | transformation |
 | `POST /phases/3/executions` | exécution | chargement de la base (lectures en 503 pendant quelques secondes) |
-| `POST /chaine/executions` | exécution | phases 0 à 3 à la suite ; mêmes champs que la phase 0, plus `dateExtraction` |
+| `POST /chaine/executions` | exécution | phases 1 à 3 à la suite, depuis `data/brut` ; corps facultatif `{"dateExtraction": "AAAA-MM-JJ"}` |
 | `GET /executions?nombre=` | lecture | dernières exécutions |
 | `GET /executions/{identifiant}` | lecture | statut, phase en cours, journal, résumé de chaque phase, message d'erreur |
 
-Corps de la phase 0 (tous les champs sont facultatifs) :
-
-```json
-{"nombrePharmacies": 20, "nombreProduits": 2000, "nombreProduitsParPharmacie": 1500,
- "dateDebut": "2024-12-01", "dateFin": "2026-11-30", "graine": 42, "avecPharmacieTest": true,
- "multiplicateurErreurs": 1}
-```
+Il n'y a plus de phase 0 : les données brutes sont déjà dans `data/brut`.
 
 Un lancement répond tout de suite **202** avec l'identifiant (`EXE-AAAAMMJJ-HHMMSS-xxxx`) et l'en-tête `Location`.
 Le front interroge ensuite `GET /executions/{identifiant}` jusqu'à ce que `statut` vaille `TERMINEE` ou `ERREUR`.
@@ -212,7 +205,6 @@ Les erreurs suivent le format « problem+json » : `{"type", "title", "status", 
   et chaque accès refusé est noté avec le nom, l'action, les paramètres et l'adresse. La clé n'y est jamais écrite.
 * **Une seule exécution à la fois** (409 sinon) : deux phases n'écrivent jamais en même temps dans `data/`.
 * **Pas de commande système** : l'API appelle directement les fonctions des phases, dans les dossiers fixes du projet.
-* **Bornes plus serrées** qu'en ligne de commande pour la phase 0 (50 pharmacies, 3 000 produits, 3 ans au plus).
 * **Historique** : chaque exécution est enregistrée dans `data/api/executions/` et relue au redémarrage.
 * **Accès local seulement** : l'API écoute sur `127.0.0.1`.
 * **CORS** : le front HTML est servi par l'API (même adresse). Un autre front web doit être déclaré dans `DYNPROJECT_API_ORIGINES`

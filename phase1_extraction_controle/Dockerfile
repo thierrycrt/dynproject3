@@ -1,6 +1,6 @@
 # Image de la phase 1 : extraction et contrôle.
 # Elle se construit depuis la racine du dépôt (voir docker-compose.yml) :
-# la phase 0 est copiée aussi, car les tests s'en servent pour fabriquer des jeux d'essai.
+# les jeux d'essai (donnees_essai) sont copiés aussi : les tests s'en servent.
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -11,7 +11,7 @@ WORKDIR /app
 COPY phase1_extraction_controle/requirements.txt phase1_extraction_controle/requirements.txt
 RUN pip install --no-cache-dir -r phase1_extraction_controle/requirements.txt
 
-COPY phase0_construction_donnees phase0_construction_donnees
+COPY donnees_essai donnees_essai
 COPY phase1_extraction_controle phase1_extraction_controle
 
 # On n'exécute pas le programme en administrateur.
