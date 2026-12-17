@@ -44,7 +44,7 @@ docker compose up tableau_de_bord           # http://127.0.0.1:8501
 | Ventes TG | pour un emplacement d'une pharmacie : vendu et référence par produit, occupation semaine par semaine, mises en avant (V2) |
 | Ventes TG globales | toutes les têtes de gondole d'une pharmacie sur 3, 6, 12 ou 24 mois : CA additionnel, rentabilité, mois par mois (V2) |
 | Achats et stock | unités gratuites par laboratoire, service des fournisseurs, valeur et couverture du stock |
-| Risque de rupture | ruptures probables à 15, 30 et 60 jours, produits les plus à risque, liste téléchargeable en CSV (V2) |
+| Risque de rupture | ruptures probables à 15, 30 et 60 jours, tuile « Couverture produits à risque » de la V2, produits les plus à risque, liste en CSV (V2) |
 | Prévision des ventes | demande prévue des 4 semaines à venir, par produit, manque estimé, qualité du modèle, CSV (V2) |
 | Qualité des données | résultat de la phase 1 : lignes lues, corrigées, isolées, en quarantaine |
 
@@ -117,6 +117,7 @@ Différences avec la V2 : pas de colonne « promo » (la V3 n'a pas de données 
 | `affichage/requetes.py` | toutes les requêtes SQL du tableau de bord |
 | `affichage/graphiques.py` | graphiques (couleurs testées pour le daltonisme) |
 | `affichage/onglets_analyses.py` | les 5 onglets repris de la V2 (moyenne produit, ventes TG, TG globales, rupture, prévision) |
+| `affichage/tuile.py`, `affichage/modeles/tuile.html.j2` | tuile « Couverture produits à risque » de la V2 (affichée avec `st.html`, sans JavaScript) |
 | `scripts/page_*.py` | les 5 scripts de pages HTML (points d'entrée) |
 | `pages_html/calculs.py` | calculs des pages (mêmes règles que la V2 ; copie de `api/analyses_v2.py`, vérifiée par test) |
 | `pages_html/rendu.py` | mise en page : données en JSON + modèle Jinja2 |

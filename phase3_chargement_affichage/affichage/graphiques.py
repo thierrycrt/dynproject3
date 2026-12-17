@@ -209,24 +209,6 @@ def ca_additionnel_par_mois(mensuel: pd.DataFrame, couleurs: dict[str, str]) -> 
     ).properties(height=320)
 
 
-def couverture_des_produits_a_risque(produits: pd.DataFrame, horizon: int) -> alt.Chart:
-    """Jours de stock restants des produits les plus à risque, couleur = niveau de risque à l'horizon choisi."""
-    # Le plus risqué en haut : on trie sur le rang dans la liste reçue.
-    produits = produits.assign(rang=range(len(produits)), produit=produits.code_produit + " · " + produits.libelle)
-    return alt.Chart(produits).mark_bar(cornerRadiusEnd=4).encode(
-        x=alt.X("couverture_jours:Q", title="Jours de stock restants"),
-        y=alt.Y("produit:N", title=None, sort=alt.EncodingSortField("rang", order="ascending"),
-                axis=alt.Axis(labelLimit=320)),
-        # Légende à droite : en haut, elle prendrait la hauteur des barres dans Streamlit.
-        color=alt.Color(f"risque_{horizon}j:N", title=f"Risque à {horizon} jours",
-                        scale=alt.Scale(domain=list(COULEURS_RISQUE), range=list(COULEURS_RISQUE.values()))),
-        tooltip=[alt.Tooltip("code_produit:N", title="Code"), alt.Tooltip("libelle:N", title="Produit"),
-                 alt.Tooltip("couverture_jours:Q", title="Couverture (jours)", format=".1f"),
-                 alt.Tooltip(f"proba_rupture_{horizon}j:Q", title=f"Probabilité à {horizon} j", format=".0%"),
-                 alt.Tooltip("stock_actuel:Q", title="Stock"), alt.Tooltip("en_cours_fournisseur:Q", title="En-cours")],
-    ).properties(height=alt.Step(30))     # 30 px par produit
-
-
 def demande_passee_et_prevue(semaines: pd.DataFrame) -> alt.Chart:
     """Demande des dernières semaines (bleu clair) puis des 4 semaines prévues (bleu foncé).
 

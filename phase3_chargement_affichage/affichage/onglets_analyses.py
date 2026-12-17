@@ -14,7 +14,7 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
-from affichage import graphiques
+from affichage import graphiques, tuile
 from pages_html import calculs
 from pages_html.options import (TABLES_MISES_EN_AVANT, TABLES_PREVISION, TABLES_RISQUE_RUPTURE, ErreurDeChoix,
                                 verifier_tables)
@@ -337,7 +337,7 @@ def onglet_risque_rupture(connexion, codes_pharmacies: tuple[str, ...], version:
     horizon = colonnes_choix[1].radio("Horizon", options=list(calculs.HORIZONS_RUPTURE),
                                       format_func=lambda jours: f"{jours} jours", horizontal=True, key="rupture_horizon")
     niveau = colonnes_choix[2].selectbox("Niveau", options=["tous", *graphiques.COULEURS_RISQUE], key="rupture_niveau")
-    lignes_tuile = colonnes_choix[3].selectbox("Produits du graphique", options=[5, 10, 20], key="rupture_tuile")
+    lignes_tuile = colonnes_choix[3].selectbox("Lignes de la tuile", options=[5, 8, 10, 20], key="rupture_tuile")
     risques = risques_rupture(connexion, version, code_pharmacie)
     compteurs = risques["compteurs"]
     if not compteurs:
@@ -353,11 +353,21 @@ def onglet_risque_rupture(connexion, codes_pharmacies: tuple[str, ...], version:
                        help=f"{compteurs[f'a_surveiller_{jours}j']} à surveiller (probabilité de 20 à 50 %)")
     colonnes[4].metric("Produits simulés", nombre(compteurs["produits_simules"]))
 
+    # Tuile de la V2 : les produits les plus à risque et leurs jours de stock restants.
+    gauche, droite = st.columns([1, 2])
+    with gauche:
+        st.html(tuile.html_tuile(tuile.donnees_tuile_rupture(risques, horizon, lignes_tuile)))
+    with droite:
+        st.markdown("**Lire la tuile**")
+        ecrire_points([
+            "Chaque ligne : un produit encore en stock, du plus au moins risqué ; à égalité, le moins couvert d'abord.",
+            "Chiffre à droite : **jours de stock restants** au rythme de vente actuel.",
+            "Petite ligne grise : code du produit et **probabilité de rupture** à l'horizon choisi.",
+            "Couleur : **probable** (50 % et plus), **à surveiller** (20 à 50 %), **faible** (moins de 20 %).",
+            "Survol d'une ligne : stock, commandes en cours et risque.",
+        ])
+
     produits = pd.DataFrame(calculs.selection_tuile(risques["produits"], horizon, len(risques["produits"])))
-    st.subheader(f"Couverture des produits les plus à risque à {horizon} jours")
-    st.caption("Jours de stock restants (comme la tuile de la V2) ; couleur = niveau de risque. "
-               "Probable : 50 % et plus ; à surveiller : 20 à 50 %.")
-    st.altair_chart(graphiques.couverture_des_produits_a_risque(produits.head(lignes_tuile), horizon), width="stretch")
 
     st.subheader("Produits")
     if niveau != "tous":

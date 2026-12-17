@@ -1,0 +1,63 @@
+{#
+  Tuile de page d'accueil, reprise du modèle tuile.html.j2 de la V2.
+  Ce modèle produit un morceau de HTML (sans <html> ni <body>), affiché dans Streamlit par st.html.
+
+  Variable attendue : « tuile », un dictionnaire :
+    titre       : texte du titre
+    sous_titre  : (facultatif) petite ligne grise sous le titre
+    lignes      : liste de dictionnaires, une entrée par ligne :
+                    libelle, valeur        (obligatoires)
+                    detail, unite, couleur, infobulle  (facultatifs)
+    legende     : (facultatif) liste de { libelle, couleur }
+  Les couleurs viennent du code (jamais des données) ; les textes sont échappés par Jinja2.
+  Les classes commencent par « tuile- » pour ne pas gêner le style de Streamlit.
+#}
+<style>
+  .tuile { width:300px; background:#fff; border:1px solid #dfe3e8; border-radius:6px;
+           box-shadow:0 1px 3px rgba(0,0,0,.06); padding:14px 18px 8px;
+           font-family:"Segoe UI", "Open Sans", Arial, sans-serif; }
+  .tuile h2.tuile-titre { margin:0; padding:0; font-size:20px; font-weight:600; color:#2f3e4e; line-height:1.3; }
+  .tuile-sous-titre { font-size:12px; color:#8a96a3; margin:2px 0 8px; line-height:1.35; }
+  .tuile ul.tuile-lignes { list-style:none; margin:0; padding:0; }
+  .tuile li.tuile-ligne { display:flex; align-items:center; gap:10px; padding:9px 0; margin:0;
+                          border-bottom:1px solid #eef1f4; cursor:default; }
+  .tuile li.tuile-ligne:last-child { border-bottom:none; }
+  .tuile-pastille { width:8px; height:8px; border-radius:50%; flex:none; }
+  .tuile-libelle { flex:1; font-size:14px; color:#2f3e4e; line-height:1.2; }
+  .tuile-libelle small { display:block; font-size:11px; color:#8a96a3; }
+  .tuile-valeur { font-size:15px; font-weight:600; color:#3fb6a8; white-space:nowrap; }
+  .tuile-valeur small { font-size:11px; font-weight:400; }
+  .tuile-legende { display:flex; gap:12px; font-size:11px; color:#8a96a3; padding:8px 0 4px;
+                   border-top:1px solid #eef1f4; }
+  .tuile-legende i { display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:4px; }
+</style>
+<div class="tuile">
+  <h2 class="tuile-titre">{{ tuile.titre }}</h2>
+  {% if tuile.sous_titre %}
+  <div class="tuile-sous-titre">{{ tuile.sous_titre }}</div>
+  {% endif %}
+
+  <ul class="tuile-lignes">
+  {% for ligne in tuile.lignes %}
+    <li class="tuile-ligne"{% if ligne.infobulle %} title="{{ ligne.infobulle }}"{% endif %}>
+      {% if ligne.couleur %}<span class="tuile-pastille" style="background:{{ ligne.couleur }}"></span>{% endif %}
+      <span class="tuile-libelle">{{ ligne.libelle }}
+        {% if ligne.detail %}<small>{{ ligne.detail }}</small>{% endif %}
+      </span>
+      <span class="tuile-valeur"{% if ligne.couleur %} style="color:{{ ligne.couleur }}"{% endif %}>
+        {{ ligne.valeur }}{% if ligne.unite %}<small> {{ ligne.unite }}</small>{% endif %}
+      </span>
+    </li>
+  {% else %}
+    <li class="tuile-ligne"><span class="tuile-libelle">Aucune donnée</span></li>
+  {% endfor %}
+  </ul>
+
+  {% if tuile.legende %}
+  <div class="tuile-legende">
+    {% for element in tuile.legende %}
+    <span><i style="background:{{ element.couleur }}"></i>{{ element.libelle }}</span>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
