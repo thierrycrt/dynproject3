@@ -27,8 +27,9 @@ def test_tous_les_onglets_s_affichent_sans_erreur(application):
     libelles = [indicateur.label for indicateur in application.metric]
     assert "Chiffre d'affaires TTC" in libelles and "Tête de gondole" in libelles and "Lignes lues" in libelles
     # Onglets repris de la V2 : moyenne produit, ventes TG, TG globales, risque de rupture.
-    for libelle in ("Écart vs référence", "Occupation", "CA additionnel", "Déjà en rupture"):
+    for libelle in ("Écart vs référence", "Occupation", "CA additionnel", "Rupture probable à 15 jours"):
         assert libelle in libelles
+    assert "Déjà en rupture" not in libelles      # les produits déjà en rupture ne sont pas affichés
     # Le petit jeu (1 an) n'a pas de prévision : l'onglet le dit, sans erreur.
     assert any("86 semaines" in message.value for message in application.info)
 

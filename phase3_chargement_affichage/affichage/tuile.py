@@ -6,7 +6,7 @@ En V3 :
   - ce module range la sélection dans le dictionnaire « tuile » et la met en page avec le modèle
     affichage/modeles/tuile.html.j2 (repris de la V2) ;
   - le tableau de bord l'affiche avec st.html (sans JavaScript).
-La tuile ne montre que des produits encore en stock : les produits déjà en rupture sont seulement comptés.
+La tuile ne prend en compte que les produits encore en stock : ceux déjà en rupture ne sont ni comptés ni affichés.
 """
 from __future__ import annotations
 
@@ -50,8 +50,7 @@ def donnees_tuile_rupture(risques: dict, horizon: int, nombre_lignes: int = NOMB
         "titre": "Couverture produits à risque" + (f" — {nom_pharmacie}" if nom_pharmacie else ""),
         "sous_titre": (f"Jours de stock restants · risque à {horizon} j · calcul du {date_calcul} · "
                        f"{compteurs[f'rupture_probable_{horizon}j']} probable(s), "
-                       f"{compteurs[f'a_surveiller_{horizon}j']} à surveiller · "
-                       f"{compteurs['ruptures_actuelles']} déjà en rupture (non affichés)"),
+                       f"{compteurs[f'a_surveiller_{horizon}j']} à surveiller"),
         "lignes": lignes,
         "legende": [{"libelle": niveau, "couleur": couleur} for niveau, couleur in COULEURS_RISQUE.items()],
     }

@@ -4,7 +4,7 @@ En V3, la simulation est faite en phase 2 (transformation/risque_rupture.py, 1 0
 Ce script lit son résultat dans la base de la phase 3 et écrit une page avec :
 les compteurs, la tuile « Couverture produits à risque », le tableau des produits les plus à risque et la méthode.
 L'horizon, le niveau de risque et le nombre de produits se choisissent dans la page.
-Les produits déjà en rupture ne sont pas simulés : ils sont seulement comptés.
+Seuls les produits encore en stock sont pris en compte : ceux déjà en rupture ne sont ni comptés ni affichés.
 
 Un fichier par pharmacie : data/pages_html/risques_rupture_<pharmacie>.html
 Avec --csv, aussi la liste complète : data/pages_html/risques_rupture_<pharmacie>.csv (comme la V2, pour Excel).
@@ -44,8 +44,7 @@ def generer(connexion, code_pharmacie: str, sortie: Path, nombre_lignes_tuile: i
     if not risques["compteurs"]:
         raise ErreurDeChoix(f"pas de calcul de risque de rupture pour {code_pharmacie} (relancer la phase 2)")
     compteurs = risques["compteurs"]
-    afficher(f"Calcul du {str(compteurs['date_calcul'])[:10]} · {compteurs['produits_simules']} produits simulés · "
-             f"{compteurs['ruptures_actuelles']} déjà en rupture (non simulés)")
+    afficher(f"Calcul du {str(compteurs['date_calcul'])[:10]} · {compteurs['produits_simules']} produits en stock simulés")
     for horizon in calculs.HORIZONS_RUPTURE:
         afficher(f"  à {horizon:>2} jours : {compteurs[f'rupture_probable_{horizon}j']:>4} probables, "
                  f"{compteurs[f'a_surveiller_{horizon}j']:>4} à surveiller")

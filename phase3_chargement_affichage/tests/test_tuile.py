@@ -30,7 +30,9 @@ def test_lignes_de_la_tuile(risques, horizon):
         assert ligne["detail"].endswith(f"{int(produit[f'proba_rupture_{horizon}j'] * 100)} %")
     compteurs = risques["compteurs"]
     assert f"{compteurs[f'rupture_probable_{horizon}j']} probable(s)" in donnees["sous_titre"]
-    assert f"{compteurs['ruptures_actuelles']} déjà en rupture" in donnees["sous_titre"]
+    # Les produits déjà en rupture ne sont ni comptés ni affichés.
+    assert "déjà en rupture" not in donnees["sous_titre"]
+    assert all(produit["stock_actuel"] > 0 for produit in risques["produits"])
 
 
 def test_html_de_la_tuile(risques):

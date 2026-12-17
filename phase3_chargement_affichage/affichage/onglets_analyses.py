@@ -343,15 +343,15 @@ def onglet_risque_rupture(connexion, codes_pharmacies: tuple[str, ...], version:
     if not compteurs:
         st.info("Pas de calcul de risque de rupture pour cette pharmacie : relancer la phase 2.")
         return
+    # Seuls les produits encore en stock sont pris en compte : ceux déjà en rupture ne sont ni simulés ni affichés.
     st.caption(f"Calcul du {pd.Timestamp(compteurs['date_calcul']):%d/%m/%Y} · {compteurs['produits_simules']} produits en stock "
-               "simulés (1 000 scénarios chacun) · les produits déjà en rupture ne sont pas simulés.")
+               "simulés (1 000 scénarios chacun).")
 
-    colonnes = st.columns(5)
-    colonnes[0].metric("Déjà en rupture", nombre(compteurs["ruptures_actuelles"]), help="stock à 0 la dernière semaine")
-    for colonne, jours in zip(colonnes[1:4], calculs.HORIZONS_RUPTURE):
+    colonnes = st.columns(4)
+    for colonne, jours in zip(colonnes[:3], calculs.HORIZONS_RUPTURE):
         colonne.metric(f"Rupture probable à {jours} jours", nombre(compteurs[f"rupture_probable_{jours}j"]),
                        help=f"{compteurs[f'a_surveiller_{jours}j']} à surveiller (probabilité de 20 à 50 %)")
-    colonnes[4].metric("Produits simulés", nombre(compteurs["produits_simules"]))
+    colonnes[3].metric("Produits simulés", nombre(compteurs["produits_simules"]), help="produits encore en stock")
 
     # Tuile de la V2 : les produits les plus à risque et leurs jours de stock restants.
     gauche, droite = st.columns([1, 2])

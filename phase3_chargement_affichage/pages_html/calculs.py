@@ -518,12 +518,12 @@ HORIZONS_RUPTURE = (15, 30, 60)
 def risques_rupture_de_la_pharmacie(connexion, code_pharmacie: str) -> dict:
     """Résultat de la simulation de la phase 2 (risque_rupture.py) pour une pharmacie.
 
-    compteurs : les chiffres des tuiles (date du calcul, ruptures actuelles, probables et à surveiller par horizon) ;
+    compteurs : les chiffres des tuiles (date du calcul, produits simulés, probables et à surveiller par horizon) ;
     produits  : tous les produits encore en stock, du plus au moins risqué à 15 jours.
-    Les produits déjà en rupture ne sont pas simulés : ils sont seulement comptés.
+    Seuls les produits encore en stock sont pris en compte : ceux déjà en rupture ne sont ni lus ni affichés.
     """
     synthese = lire(connexion, """
-        SELECT date_calcul, ruptures_actuelles, produits_simules,
+        SELECT date_calcul, produits_simules,
                rupture_probable_15j, rupture_probable_30j, rupture_probable_60j,
                a_surveiller_15j, a_surveiller_30j, a_surveiller_60j
         FROM analyse_risque_rupture_synthese
