@@ -17,6 +17,14 @@ MOTS_INTERDITS = [
 ]
 
 
+# --- Plus de front HTML ---------------------------------------------------------------
+def test_plus_de_front_html(client):
+    """Le front HTML a été supprimé : l'API ne sert plus aucune page."""
+    assert client.get("/front/").status_code == 404
+    assert client.get("/", follow_redirects=False).status_code == 404
+    assert not (DOSSIER_API.parent / "front_html").exists()
+
+
 # --- Clés et rôles ------------------------------------------------------------------
 def test_sans_cle_refuse(client):
     reponse = client.get("/api/v1/pharmacies")

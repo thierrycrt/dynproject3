@@ -8,8 +8,7 @@ from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, RedirectResponse
-from fastapi.staticfiles import StaticFiles
+from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 # Les requêtes du tableau de bord (phase 3) sont réutilisées : mêmes chiffres partout.
@@ -22,11 +21,6 @@ from .reglages import Reglages  # noqa: E402
 from .securite import ENTETE_CLE  # noqa: E402
 
 journal_serveur = logging.getLogger("dynproject3.api")
-# Le front HTML simple, servi par l'API sur /front/ (même adresse : pas besoin de CORS).
-DOSSIER_FRONT = Path(__file__).resolve().parent.parent / "front_html"
-# Politique de sécurité des pages du front : seulement ses propres fichiers et l'API.
-POLITIQUE_FRONT = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
-                   "connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
 
 
 TITRES_DES_ERREURS = {401: "Non authentifié", 403: "Accès refusé", 404: "Introuvable", 409: "Conflit",
@@ -50,8 +44,7 @@ def creer_application(reglages: Reglages, executeurs: dict | None = None) -> Fas
     application.state.journal_audit = JournalAudit(reglages.chemin_journal_audit)
     application.state.executions = GestionnaireExecutions(reglages, application.state.journal_audit, executeurs)
 
-    # Le front HTML est servi par l'API elle-même (même adresse). Un front web servi ailleurs
-    # (par exemple http://localhost:4200) doit être déclaré dans DYNPROJECT_API_ORIGINES.
+    # Un front web servi ailleurs (par exemple http://localhost:4200) doit être déclaré dans DYNPROJECT_API_ORIGINES.
     application.add_middleware(CORSMiddleware, allow_origins=list(reglages.origines_autorisees),
                                allow_methods=["GET", "POST"], allow_headers=[ENTETE_CLE, "Content-Type"])
 
@@ -60,9 +53,6 @@ def creer_application(reglages: Reglages, executeurs: dict | None = None) -> Fas
         reponse = await suite(requete)
         reponse.headers["X-Content-Type-Options"] = "nosniff"
         reponse.headers["Cache-Control"] = "no-store"
-        if requete.url.path.startswith("/front"):
-            reponse.headers["Content-Security-Policy"] = POLITIQUE_FRONT
-            reponse.headers["X-Frame-Options"] = "DENY"
         return reponse
 
     @application.exception_handler(StarletteHTTPException)
@@ -92,12 +82,4 @@ def creer_application(reglages: Reglages, executeurs: dict | None = None) -> Fas
     application.include_router(routes_donnees.routeur)
     application.include_router(routes_phases.routeur)
     application.include_router(routes_analyses_v2.routeur)
-
-    if DOSSIER_FRONT.is_dir():
-        # StaticFiles ne sert que les fichiers de ce dossier : impossible d'en sortir avec « ../ ».
-        application.mount("/front", StaticFiles(directory=DOSSIER_FRONT, html=True), name="front")
-
-        @application.get("/", include_in_schema=False)
-        def accueil():
-            return RedirectResponse("/front/")
     return application

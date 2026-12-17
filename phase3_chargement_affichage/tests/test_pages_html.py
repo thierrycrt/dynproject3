@@ -19,10 +19,6 @@ import page_ventes_tg_globales
 from conftest import DOSSIER_PHASE3, DOSSIER_PROJET, sans_message
 from pages_html import calculs, rendu
 from pages_html.options import TABLES_PREVISION, ErreurDeChoix, ouvrir_base, verifier_tables
-from chargement.chargement import charger_base
-from controle.orchestration import executer_phase1
-from donnees_essai import installer_jeu
-from transformation.execution import executer_phase2
 
 DOSSIER_MODELES = DOSSIER_PHASE3 / "pages_html" / "modeles"
 
@@ -40,14 +36,8 @@ def pharmacie(connexion) -> str:
 
 
 @pytest.fixture(scope="module")
-def base_deux_ans(tmp_path_factory):
-    """Base sur le jeu « phase2 » (2 ans) : assez de semaines pour que la phase 2 fasse la prévision (environ 40 s)."""
-    racine = tmp_path_factory.mktemp("deux_ans")
-    installer_jeu("phase2", racine / "source")
-    executer_phase1(racine / "source", racine / "controle", dt.date(2026, 1, 15), afficher=sans_message)
-    executer_phase2(racine / "controle", racine / "entrepot", afficher=sans_message)
-    charger_base(racine / "entrepot", racine / "controle", racine / "base.duckdb", afficher=sans_message)
-    connexion_lecture = ouvrir_base(racine / "base.duckdb")
+def base_deux_ans(chemin_base_deux_ans):
+    connexion_lecture = ouvrir_base(chemin_base_deux_ans)
     yield connexion_lecture
     connexion_lecture.close()
 

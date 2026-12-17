@@ -17,7 +17,7 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from affichage import graphiques, requetes  # noqa: E402
+from affichage import graphiques, onglets_analyses, requetes  # noqa: E402
 from affichage.requetes import Filtres  # noqa: E402
 
 DOSSIER_PROJET = Path(__file__).resolve().parent.parent
@@ -194,16 +194,30 @@ def main() -> None:
         st.stop()
     connexion = ouvrir_base(str(CHEMIN_BASE))
     filtres = barre_laterale(connexion)
-    onglets = st.tabs(["Vue d'ensemble", "Produits", "Têtes de gondole", "Achats et stock", "Qualité des données"])
+    # Date du chargement : sert à vider le cache des analyses quand la base est rechargée.
+    version = str(requetes.informations_chargement(connexion).date_chargement.iloc[0])
+    onglets = st.tabs(["Vue d'ensemble", "Produits", "Moyenne des ventes produit", "Têtes de gondole", "Ventes TG",
+                       "Ventes TG globales", "Achats et stock", "Risque de rupture", "Prévision des ventes",
+                       "Qualité des données"])
     with onglets[0]:
         onglet_vue_ensemble(connexion, filtres)
     with onglets[1]:
         onglet_produits(connexion, filtres)
     with onglets[2]:
-        onglet_tetes_de_gondole(connexion)
+        onglets_analyses.onglet_moyenne_ventes_produit(connexion, filtres.pharmacies, version)
     with onglets[3]:
-        onglet_achats_stock(connexion, filtres)
+        onglet_tetes_de_gondole(connexion)
     with onglets[4]:
+        onglets_analyses.onglet_ventes_tg(connexion, filtres.pharmacies, version)
+    with onglets[5]:
+        onglets_analyses.onglet_ventes_tg_globales(connexion, filtres.pharmacies, version)
+    with onglets[6]:
+        onglet_achats_stock(connexion, filtres)
+    with onglets[7]:
+        onglets_analyses.onglet_risque_rupture(connexion, filtres.pharmacies, version)
+    with onglets[8]:
+        onglets_analyses.onglet_prevision(connexion, filtres.pharmacies, version)
+    with onglets[9]:
         onglet_qualite(connexion)
 
 

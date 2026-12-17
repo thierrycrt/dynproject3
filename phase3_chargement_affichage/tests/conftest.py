@@ -37,3 +37,14 @@ def chaine(tmp_path_factory) -> dict[str, Path]:
     executer_phase2(dossiers["controle"], dossiers["entrepot"], afficher=sans_message)
     charger_base(dossiers["entrepot"], dossiers["controle"], dossiers["base"], afficher=sans_message)
     return dossiers
+
+
+@pytest.fixture(scope="session")
+def chemin_base_deux_ans(tmp_path_factory) -> Path:
+    """Base sur le jeu « phase2 » (2 ans) : assez de semaines pour que la phase 2 fasse la prévision (environ 40 s)."""
+    racine = tmp_path_factory.mktemp("deux_ans")
+    installer_jeu("phase2", racine / "source")
+    executer_phase1(racine / "source", racine / "controle", dt.date(2026, 1, 15), afficher=sans_message)
+    executer_phase2(racine / "controle", racine / "entrepot", afficher=sans_message)
+    charger_base(racine / "entrepot", racine / "controle", racine / "base.duckdb", afficher=sans_message)
+    return racine / "base.duckdb"

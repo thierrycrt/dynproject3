@@ -27,8 +27,6 @@ L'API n'écoute que ton ordinateur (`127.0.0.1`) ; chaque action est notée au n
 Ce mode ne s'active qu'avec l'option : sans elle, et dans Docker, les clés restent obligatoires.
 `GET /api/v1/sante` indique `"cleObligatoire": false` dans ce mode.
 
-L'API sert aussi le **front HTML simple** sur http://127.0.0.1:8000/ (voir [front_html/README.md](../front_html/README.md)).
-
 La base `data/dynproject3.duckdb` peut être construite par l'API elle-même (route `/chaine/executions`).
 
 ## Les clés API, pas à pas
@@ -41,7 +39,7 @@ Sans clé valable, l'API répond `401`. Chaque clé a :
 * un **nom** : il apparaît dans le journal d'audit (qui a fait quoi) ;
 * un **rôle** : `lecture` (lire les résultats) ou `execution` (lire **et** lancer les phases).
 
-Exemple : une clé `thierry` en `execution` pour toi, une clé `front` en `lecture` pour le front HTML.
+Exemple : une clé `thierry` en `execution` pour toi, une clé `front` en `lecture` pour un programme qui lit seulement.
 
 ### Étape 1 — Générer une clé
 
@@ -100,9 +98,6 @@ Toutes les routes essayées ensuite l'utilisent.
 curl -H "X-API-Key: <clé n°2>" http://127.0.0.1:8000/api/v1/ventes/indicateurs
 curl -X POST -H "X-API-Key: <clé n°1>" http://127.0.0.1:8000/api/v1/phases/2/executions
 ```
-
-**Dans le front HTML** (http://127.0.0.1:8000/) : coller la clé dans l'écran de connexion.
-Elle reste dans l'onglet et disparaît à sa fermeture.
 
 **Depuis un programme JavaScript** : ajouter l'en-tête à chaque appel :
 
@@ -207,7 +202,7 @@ Les erreurs suivent le format « problem+json » : `{"type", "title", "status", 
 * **Pas de commande système** : l'API appelle directement les fonctions des phases, dans les dossiers fixes du projet.
 * **Historique** : chaque exécution est enregistrée dans `data/api/executions/` et relue au redémarrage.
 * **Accès local seulement** : l'API écoute sur `127.0.0.1`.
-* **CORS** : le front HTML est servi par l'API (même adresse). Un autre front web doit être déclaré dans `DYNPROJECT_API_ORIGINES`
+* **CORS** : un front web doit être déclaré dans `DYNPROJECT_API_ORIGINES`
   (par défaut `http://localhost:4200`).
 * **Entrées vérifiées** avant toute requête : format des codes et des mois, bornes des pages (422 sinon).
 * **Requêtes paramétrées** (`?`) : aucune valeur reçue n'est collée dans le SQL.
