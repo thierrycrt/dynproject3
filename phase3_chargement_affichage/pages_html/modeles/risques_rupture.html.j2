@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<!-- Aucun chargement extérieur : la page n'utilise que ce fichier. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>Risque de rupture de stock — {{ pharmacie }}</title>
+<style>
+{% include "style_fiches.css" %}
+  /* Choix de l'horizon, du niveau et du nombre de produits */
+  .choix { display:flex; gap:18px; flex-wrap:wrap; align-items:center; font-size:13.5px; }
+  select { font:inherit; padding:5px 8px; border:1px solid #d3d8e0; border-radius:6px; background:#fff; }
+  .tuile-et-methode { display:grid; grid-template-columns:340px minmax(0, 1fr); gap:16px; align-items:start; }
+  @media (max-width: 900px) { .tuile-et-methode { grid-template-columns:1fr; } }
+  /* Tuile « Couverture produits à risque » : design de la tuile de la V2 */
+  .tuile { width:300px; background:#fff; border:1px solid #dfe3e8; border-radius:6px;
+           box-shadow:0 1px 3px rgba(0,0,0,.06); padding:14px 18px 8px; font-family:"Segoe UI","Open Sans",Arial,sans-serif; }
+  .tuile h3 { margin:0; font-size:20px; font-weight:600; color:#2f3e4e; }
+  .tuile .sous-titre { font-size:12px; color:#8a96a3; margin:2px 0 8px; }
+  .tuile ul { list-style:none; margin:0; padding:0; }
+  .tuile-ligne { display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid #eef1f4; }
+  .tuile-ligne:last-child { border-bottom:none; }
+  .tuile-point { width:8px; height:8px; border-radius:50%; flex:none; }
+  .tuile-libelle { flex:1; font-size:14px; color:#2f3e4e; line-height:1.2; }
+  .tuile-libelle small { display:block; font-size:11px; color:#8a96a3; }
+  .tuile-valeur { font-size:15px; font-weight:600; }
+  .tuile-valeur small { font-size:11px; font-weight:400; }
+  .tuile-legende { display:flex; gap:12px; font-size:11px; color:#8a96a3; padding:8px 0 4px; border-top:1px solid #eef1f4; }
+  .tuile-legende i { display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:4px; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="carte">
+    <div class="sous-titre">{{ pharmacie }}</div>
+    <h1 id="titre"></h1>
+    <div class="sous-titre" id="identite"></div>
+  </div>
+
+  <div class="carte choix">
+    <label>Horizon <select id="choix-horizon" aria-label="Horizon"></select></label>
+    <label>Niveau <select id="choix-niveau" aria-label="Niveau de risque"></select></label>
+    <label>Produits affichés <select id="choix-nombre" aria-label="Produits affichés"></select></label>
+  </div>
+
+  <div class="indicateurs" id="indicateurs"></div>
+
+  <div class="tuile-et-methode">
+    <div id="tuile"></div>
+    <div class="carte">
+      <h2>Méthode</h2>
+      <ul class="attention" id="methode"></ul>
+    </div>
+  </div>
+
+  <div class="carte">
+    <h2 id="titre-tableau"></h2>
+    <div class="sous-titre">Probabilité de rupture en continuant la politique de commande habituelle ;
+      « sans commande » : si plus aucune commande n'est passée.</div>
+    <table>
+      <thead><tr id="entetes"></tr></thead>
+      <tbody id="tableau-produits"></tbody>
+    </table>
+    <div class="note" id="note-tableau"></div>
+  </div>
+
+</div>
+
+<!-- Données calculées par Python (phase 2, risque_rupture.py ; lues en phase 3) : du JSON, jamais exécuté. -->
+<script id="donnees" type="application/json">{{ donnees | tojson }}</script>
+<script>
+{{ script }}
+</script>
+</body>
+</html>

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<!-- Aucun chargement extérieur : la page n'utilise que ce fichier. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>Prévision des ventes des 4 semaines à venir — {{ pharmacie }}</title>
+<style>
+{% include "style_fiches.css" %}
+  :root { --passe:#9fb6e6; --prevu:#2453c4; }
+  .choix { display:flex; gap:16px; flex-wrap:wrap; align-items:center; font-size:13.5px; margin:10px 0 4px; }
+  select, input[type=search] { font:inherit; padding:5px 8px; border:1px solid #d3d8e0; border-radius:6px; background:#fff; }
+  input[type=search] { min-width:260px; }
+  tbody tr { cursor:pointer; }
+  tbody tr:hover { background:#f6f8fc; }
+  tr.selectionne { background:#e8eefb; }
+  .hachure { background:repeating-linear-gradient(135deg, var(--prevu) 0 3px, #fff 3px 5px); }
+  .badge-manque { background:#fdeedd; color:var(--orange-texte); }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="carte">
+    <div class="sous-titre">{{ pharmacie }}</div>
+    <h1 id="titre"></h1>
+    <div class="sous-titre" id="identite"></div>
+  </div>
+
+  <div id="contenu">
+    <div class="indicateurs" id="indicateurs"></div>
+
+    <div class="carte" style="margin-top:16px">
+      <div class="entete">
+        <div>
+          <h2 id="titre-graphique"></h2>
+          <div class="sous-titre">Demande = ventes + ventes perdues pendant les ruptures. Cliquez une ligne du tableau pour voir un produit.</div>
+        </div>
+        <div class="legende">
+          <span><i class="carre" style="background:var(--passe)"></i>Demande passée</span>
+          <span><i class="carre hachure"></i>Demande prévue</span>
+          <span><i class="tirets"></i>Moyenne des 4 dernières semaines</span>
+        </div>
+      </div>
+      <div class="choix">
+        <label>Produit <select id="choix-produit" aria-label="Produit affiché dans le graphique"></select></label>
+      </div>
+      <div class="info" id="info-graphique">Survolez une semaine pour voir le détail.</div>
+      <svg id="graphique" viewBox="0 0 1150 340" role="img" aria-label="Demande passée et prévue"></svg>
+    </div>
+
+    <div class="carte" style="margin-top:16px">
+      <h2>Demande prévue par produit</h2>
+      <div class="sous-titre">Manque estimé = demande prévue sur 4 semaines − stock − commandes en cours (indication simple, sans délai de livraison).</div>
+      <div class="choix">
+        <input type="search" id="filtre-texte" placeholder="Filtrer : code ou libellé" aria-label="Filtrer les produits">
+        <label>Catégorie <select id="filtre-categorie" aria-label="Catégorie"></select></label>
+        <label><input type="checkbox" id="filtre-manque"> seulement les produits avec un manque</label>
+        <label>Produits affichés <select id="filtre-nombre" aria-label="Produits affichés"></select></label>
+      </div>
+      <table>
+        <thead><tr id="entetes"></tr></thead>
+        <tbody id="tableau-produits"></tbody>
+      </table>
+      <div class="note" id="note-tableau"></div>
+    </div>
+
+    <div class="deux-colonnes" style="margin-top:16px">
+      <div class="carte">
+        <h2>Qualité des prévisions</h2>
+        <div class="sous-titre" id="periode-test"></div>
+        <table>
+          <thead><tr id="entetes-qualite"></tr></thead>
+          <tbody id="tableau-qualite"></tbody>
+        </table>
+        <ul class="attention" id="explications"></ul>
+      </div>
+      <div class="carte">
+        <h2>Erreur du modèle par catégorie</h2>
+        <div class="sous-titre">Tous horizons, sur la période de test</div>
+        <table>
+          <thead><tr><th>Catégorie</th><th class="num">WAPE</th><th class="num">Erreur moyenne</th><th class="num">Biais</th></tr></thead>
+          <tbody id="tableau-categories"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Données calculées par Python (phase 2, prevision.py ; lues en phase 3) : du JSON, jamais exécuté. -->
+<script id="donnees" type="application/json">{{ donnees | tojson }}</script>
+<script>
+{{ script }}
+</script>
+</body>
+</html>
