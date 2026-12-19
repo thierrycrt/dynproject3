@@ -1,0 +1,21 @@
+# Dépendances de tout le projet dynproject3 (phases 1 à 3, tableau de bord, API).
+# Installation : pip install -r requirements.txt
+
+# Données et calculs
+numpy>=1.26
+pandas>=2.1
+duckdb>=1.1
+scikit-learn>=1.4    # prévision des ventes (phase 2)
+
+# Tableau de bord (phase 3)
+streamlit>=1.40
+altair>=5
+jinja2>=3.1          # modèles des pages (phase3 pages_html)
+
+# API
+fastapi>=0.110
+uvicorn>=0.29
+
+# Tests
+pytest>=8.0
+httpx>=0.27          # client de test de l'API

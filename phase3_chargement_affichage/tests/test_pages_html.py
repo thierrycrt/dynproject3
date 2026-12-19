@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import datetime as dt
-import importlib.util
 import json
 import re
 import shutil
@@ -16,7 +15,7 @@ import page_prevision_ventes
 import page_risques_rupture
 import page_ventes_tg
 import page_ventes_tg_globales
-from conftest import DOSSIER_PHASE3, DOSSIER_PROJET, sans_message
+from conftest import DOSSIER_PHASE3, sans_message
 from pages_html import calculs, rendu
 from pages_html.options import TABLES_PREVISION, ErreurDeChoix, ouvrir_base, verifier_tables
 
@@ -139,17 +138,6 @@ def test_prevision_absente_si_moins_de_86_semaines(connexion, pharmacie, tmp_pat
     assert page_prevision_ventes.main(["--base", str(chaine["base"]), "--sortie", str(tmp_path)]) == 1
     assert "86 semaines" in capsys.readouterr().out
     assert list(tmp_path.iterdir()) == []
-
-
-def test_memes_chiffres_que_l_api(connexion, pharmacie):
-    """calculs.py est la copie de api/analyses_v2.py : les deux doivent donner les mêmes chiffres."""
-    specification = importlib.util.spec_from_file_location("analyses_v2_api", DOSSIER_PROJET / "api" / "analyses_v2.py")
-    analyses_api = importlib.util.module_from_spec(specification)
-    specification.loader.exec_module(analyses_api)
-    code_produit = calculs.produit_le_plus_mis_en_avant(connexion, pharmacie)
-    assert calculs.fiche_produit(connexion, pharmacie, code_produit, 52) == \
-        analyses_api.fiche_produit(connexion, pharmacie, code_produit, 52)
-    assert calculs.performance_parc(connexion, pharmacie, 26) == analyses_api.performance_parc(connexion, pharmacie, 26)
 
 
 # --- Scripts en ligne de commande ---------------------------------------------------

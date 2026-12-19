@@ -159,7 +159,7 @@ Toutes les routes commencent par `/api/v1`. Les champs JSON sont en `camelCase` 
 | `GET /analyses-v2/fiche-emplacement?pharmacie=&emplacement=&semaines=` | lecture | fiche d'une tête de gondole ou d'une vitrine |
 | `GET /analyses-v2/parc?pharmacie=&semaines=` | lecture | parc : CA additionnel, gain, rentabilité par emplacement et par mois |
 | `GET /analyses-v2/prevision?pharmacie=&texte=&nombre=` | lecture | qualité des méthodes de prévision et demande prévue sur 4 semaines |
-| `GET /analyses-v2/risques-rupture?pharmacie=&horizon=&niveau=&nombre=` | lecture | risque de rupture à 15, 30 ou 60 jours |
+| `GET /analyses-v2/risques-rupture?pharmacie=&horizon=&niveau=&nombre=` | lecture | risque de rupture à 15, 30 ou 60 jours (produits encore en stock seulement) |
 
 ### Lancement et suivi des phases (étape 2)
 
@@ -223,7 +223,7 @@ Les erreurs suivent le format « problem+json » : `{"type", "title", "status", 
 | `schemas.py` | le contrat JSON (camelCase) |
 | `requetes_api.py` | requêtes propres à l'API (les autres viennent du tableau de bord) |
 | `routes_donnees.py` | routes de lecture des résultats |
-| `routes_analyses_v2.py`, `analyses_v2.py` | routes et calculs des pages reprises de la V2 |
+| `routes_analyses_v2.py`, `analyses_v2.py` | routes des pages reprises de la V2 ; les calculs viennent de `phase3_chargement_affichage/pages_html/calculs.py` (plus de copie dans l'API) |
 | `routes_systeme.py` | santé, état des phases, audit |
 | `routes_phases.py` | lancement et suivi des phases |
 | `executions.py` | tâches de fond, une à la fois, historique, journal d'audit |

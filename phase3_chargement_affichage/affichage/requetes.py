@@ -90,7 +90,7 @@ def chiffre_affaires_par_categorie(connexion, filtres: Filtres) -> pd.DataFrame:
 
 
 def comparaison_pharmacies(connexion, filtres: Filtres) -> pd.DataFrame:
-    return lire(connexion, f"""
+    return lire(connexion, """
         SELECT tickets.code_pharmacie,
                tickets.code_pharmacie || ' · ' || pharmacies.ville               AS pharmacie,
                pharmacies.taille,

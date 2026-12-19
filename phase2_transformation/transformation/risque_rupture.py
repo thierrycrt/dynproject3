@@ -333,7 +333,7 @@ def lire_donnees(connexion) -> dict:
         commandes[colonne] = pd.to_datetime(commandes[colonne])
     # La semaine de réception sert à mesurer les retards (comme en V2).
     commandes["semaine_reception"] = commandes["date_reception"] - pd.to_timedelta(
-        commandes["date_reception"].dt.weekday, unit="D")
+        commandes["date_reception"].dt.day_of_week, unit="D")
     donnees = {}
     for code_pharmacie, ventes_pharmacie in ventes.groupby("code_pharmacie"):
         commandes_pharmacie = commandes[commandes["code_pharmacie"] == code_pharmacie]

@@ -9,7 +9,6 @@ Chaque phase ne lit que les sorties de la phase précédente. Chacune a son doss
 
 | Phase | Dossier | Rôle | État |
 |---|---|---|---|
-| 0 | `phase0_construction_donnees/` | Construit des données réalistes (ventes, stock, commandes, unités gratuites, têtes de gondole), avec ou sans erreurs injectées | ✅ |
 | 1 | `phase1_extraction_controle/` | Extraction et contrôle : corrections, valeurs manquantes, doublons, règles métier, quarantaine, rapport qualité | ✅ |
 | 2 | `phase2_transformation/` | Transformation en SQL : schéma en étoile, analyses (ABC, saisonnalité, effet des têtes de gondole, unités gratuites, stock) | ✅ |
 | 3 | `phase3_chargement_affichage/` | Chargement dans une base DuckDB et tableau de bord Streamlit (10 onglets) | ✅ |

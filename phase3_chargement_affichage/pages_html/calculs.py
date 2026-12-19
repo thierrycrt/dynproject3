@@ -7,7 +7,7 @@ Les tables viennent de la phase 2, chargées dans la base DuckDB de la phase 3 :
 On choisit une pharmacie et une période (les N dernières semaines), puis on assemble les chiffres
 avec les mêmes règles que la V2. Toutes les valeurs reçues passent en paramètres SQL (« ? »).
 
-Mêmes calculs que api/analyses_v2.py (la future API pourra lire ce module au lieu de garder sa copie).
+L'API (api/routes_analyses_v2.py et api/analyses_v2.py) lit ce module : il n'y a plus de copie des calculs.
 
 Vocabulaire :
   semaine « diffusee » : le produit est en tête de gondole ou en vitrine ;

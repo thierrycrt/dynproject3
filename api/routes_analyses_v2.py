@@ -1,6 +1,8 @@
 """Routes des pages reprises de la V2 : fiche produit, fiche emplacement, parc, prévision, risque de rupture.
 
-Les chiffres viennent des tables de la phase 2 (calculs) chargées en phase 3 ; api/analyses_v2.py les assemble.
+Les chiffres viennent des tables de la phase 2, chargées en phase 3.
+Fiches et parc : phase3_chargement_affichage/pages_html/calculs.py (le même code que les pages de la phase 3).
+Prévision et risque de rupture : api/analyses_v2.py, qui s'appuie aussi sur calculs.py.
 Les noms des champs JSON sont en camelCase, comme le reste de l'API.
 """
 from __future__ import annotations
@@ -11,6 +13,8 @@ import duckdb
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import StringConstraints
 from pydantic.alias_generators import to_camel
+
+from pages_html import calculs   # phase 3 : son dossier est ajouté au chemin Python par api/application.py
 
 from . import analyses_v2, requetes_api
 from .base import connexion_lecture
@@ -54,39 +58,39 @@ def repondre(resultat: dict | list):
 def produits(_utilisateur: Lecteur, connexion: Connexion, pharmacie: CodePharmacie,
              texte: Annotated[Texte, Query()] = None, nombre: Annotated[int, Query(ge=1, le=100)] = 30):
     verifier_pharmacie(connexion, pharmacie)
-    tableau = analyses_v2.produits_de_la_pharmacie(connexion, pharmacie, texte, nombre)
+    tableau = calculs.produits_de_la_pharmacie(connexion, pharmacie, texte, nombre)
     return repondre(tableau.to_dict(orient="records"))
 
 
 @routeur.get("/emplacements", summary="Têtes de gondole et vitrines d'une pharmacie")
 def emplacements(_utilisateur: Lecteur, connexion: Connexion, pharmacie: CodePharmacie):
     verifier_pharmacie(connexion, pharmacie)
-    return repondre(analyses_v2.emplacements_de_la_pharmacie(connexion, pharmacie).to_dict(orient="records"))
+    return repondre(calculs.emplacements_de_la_pharmacie(connexion, pharmacie).to_dict(orient="records"))
 
 
 @routeur.get("/fiche-produit", summary="Fiche produit : ventes par semaine, mises en avant, écart à la référence")
 def fiche_produit(_utilisateur: Lecteur, connexion: Connexion, pharmacie: CodePharmacie, produit: CodeProduit,
                   nombre_semaines: NombreSemaines = 52):
     verifier_pharmacie(connexion, pharmacie)
-    if not analyses_v2.produit_existe(connexion, pharmacie, produit):
+    if not calculs.produit_existe(connexion, pharmacie, produit):
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"Produit {produit} absent de la pharmacie {pharmacie}.")
-    return repondre(analyses_v2.fiche_produit(connexion, pharmacie, produit, nombre_semaines))
+    return repondre(calculs.fiche_produit(connexion, pharmacie, produit, nombre_semaines))
 
 
 @routeur.get("/fiche-emplacement", summary="Fiche d'une tête de gondole ou d'une vitrine")
 def fiche_emplacement(_utilisateur: Lecteur, connexion: Connexion, pharmacie: CodePharmacie,
                       emplacement: CodeEmplacement, nombre_semaines: NombreSemaines = 52):
     verifier_pharmacie(connexion, pharmacie)
-    if not analyses_v2.emplacement_existe(connexion, pharmacie, emplacement):
+    if not calculs.emplacement_existe(connexion, pharmacie, emplacement):
         raise HTTPException(status.HTTP_404_NOT_FOUND,
                             detail=f"Emplacement {emplacement} absent de la pharmacie {pharmacie}.")
-    return repondre(analyses_v2.fiche_emplacement(connexion, pharmacie, emplacement, nombre_semaines))
+    return repondre(calculs.fiche_emplacement(connexion, pharmacie, emplacement, nombre_semaines))
 
 
 @routeur.get("/parc", summary="Parc des têtes de gondole et vitrines : gain, CA additionnel, rentabilité")
 def parc(_utilisateur: Lecteur, connexion: Connexion, pharmacie: CodePharmacie, nombre_semaines: NombreSemaines = 52):
     verifier_pharmacie(connexion, pharmacie)
-    return repondre(analyses_v2.performance_parc(connexion, pharmacie, nombre_semaines))
+    return repondre(calculs.performance_parc(connexion, pharmacie, nombre_semaines))
 
 
 @routeur.get("/prevision", summary="Prévision des ventes : qualité des méthodes et demande prévue")

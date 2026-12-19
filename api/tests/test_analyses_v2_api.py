@@ -1,7 +1,14 @@
 """Tests des routes des pages reprises de la V2 (fiche produit, fiche emplacement, parc, prévision, rupture)."""
 from __future__ import annotations
 
+import json
+
+import duckdb
 import pytest
+from pages_html import calculs   # phase 3
+
+from api.analyses_v2 import nettoyer
+from api.routes_analyses_v2 import en_camel
 
 RACINE = "/api/v1/analyses-v2"
 
@@ -51,6 +58,25 @@ def test_parc_somme_des_emplacements_egale_le_total(client, lecture):
     assert parc["indicateurs"]["montantAdditionnel"] > 0          # les mises en avant font vendre plus
 
 
+def test_memes_chiffres_que_la_phase3(client, lecture, dossier_donnees, produit_diffuse):
+    """L'API lit calculs.py de la phase 3 : la route donne exactement les chiffres des pages."""
+    connexion = duckdb.connect(str(dossier_donnees / "dynproject3.duckdb"), read_only=True)
+    try:
+        attendus = {
+            "fiche-produit": ({"produit": produit_diffuse, "semaines": 52},
+                              calculs.fiche_produit(connexion, "PH0001", produit_diffuse, 52)),
+            "parc": ({"semaines": 26}, calculs.performance_parc(connexion, "PH0001", 26)),
+        }
+    finally:
+        connexion.close()
+    for route, (parametres, attendu) in attendus.items():
+        reponse = client.get(f"{RACINE}/{route}", params={"pharmacie": "PH0001", **parametres}, headers=lecture)
+        assert reponse.status_code == 200, reponse.text
+        # Passage par JSON, comme la réponse de l'API : dates en texte, types numpy en nombres.
+        attendu_json = json.loads(json.dumps(en_camel(nettoyer(attendu)), default=str))
+        assert reponse.json() == attendu_json, route
+
+
 def test_prevision_vide_si_historique_trop_court(client, lecture):
     """Le jeu d'essai de l'API couvre un an : la phase 2 ne peut pas prévoir (il faut 86 semaines)."""
     reponse = client.get(f"{RACINE}/prevision", params={"pharmacie": "PH0001"}, headers=lecture)
@@ -63,7 +89,10 @@ def test_risques_rupture(client, lecture):
                          headers=lecture)
     assert reponse.status_code == 200, reponse.text
     risques = reponse.json()
-    assert "rupturesActuelles" in risques["compteurs"] and "ruptureProbable30Jours" in risques["compteurs"]
+    assert "ruptureProbable30Jours" in risques["compteurs"]
+    # Les produits déjà en rupture ne sont plus renvoyés : ni compteur, ni ligne avec un stock vide.
+    assert "rupturesActuelles" not in risques["compteurs"]
+    assert all(produit["stockActuel"] > 0 for produit in risques["produits"])
     probas = [produit["probaRupture30Jours"] for produit in risques["produits"]]
     assert probas == sorted(probas, reverse=True)
     probables = client.get(f"{RACINE}/risques-rupture", params={"pharmacie": "PH0001", "niveau": "probable",
