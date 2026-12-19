@@ -32,15 +32,26 @@ Sous Windows (PowerShell), remplacer `/` par `\` dans les chemins si besoin.
 ```bash
 python -m venv .venv
 source .venv/bin/activate                    # Windows : .venv\Scripts\activate
-pip install -r phase1_extraction_controle/requirements.txt
-pip install -r phase2_transformation/requirements.txt
-pip install -r phase3_chargement_affichage/requirements.txt
-pip install -r api/requirements.txt
+pip install -r requirements.txt              # dépendances de tout le projet
 ```
 
 ### 2. Lancer la chaîne de données
 
 Les données brutes sont dans `data/brut` (ou `data/brut_erreurs` pour un jeu avec erreurs à corriger).
+
+Le plus simple : `lancer_chaine.py` enchaîne les phases et s'arrête à la première erreur.
+Arrêter le tableau de bord avant (sous Windows, une base ouverte ne peut pas être remplacée).
+
+```bash
+python lancer_chaine.py                # phases 1 -> 2 -> 3 : nouvelles lignes dans data/brut
+python lancer_chaine.py --depuis 2     # phases 2 -> 3      : code de la phase 2 modifié, données inchangées
+python lancer_chaine.py --depuis 3     # phase 3 seule      : code du chargement modifié
+```
+
+Seule la phase 1 lit `data/brut` : de nouvelles lignes demandent toujours de repartir de la phase 1.
+Le tableau de bord et l'API lisent seulement la base : sans la phase 3, rien ne change à l'écran.
+
+Les mêmes phases, une par une :
 
 ```bash
 # Phase 1 : extraction et contrôle (data/brut -> data/controle), environ 2 min
@@ -141,6 +152,7 @@ python -m pytest donnees_essai
 python -m pytest phase1_extraction_controle
 python -m pytest phase2_transformation
 python -m pytest phase3_chargement_affichage
+python -m pytest tests_chaine                           # lancer_chaine.py
 python -m pytest api
 ```
 
