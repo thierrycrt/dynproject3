@@ -13,8 +13,7 @@ const dateDuCalcul = COMPTEURS.date_calcul ? jourLong(String(COMPTEURS.date_calc
 
 // ---------- En-tête ----------
 ecrireEntete("Risque de rupture de stock",
-  `Calcul du ${dateDuCalcul} · ${pluriel(COMPTEURS.produits_simules ?? 0, "produit")} en stock simulé${(COMPTEURS.produits_simules ?? 0) > 1 ? "s" : ""} · `
-  + `${pluriel(COMPTEURS.ruptures_actuelles ?? 0, "produit")} déjà en rupture`);
+  `Calcul du ${dateDuCalcul} · ${pluriel(COMPTEURS.produits_simules ?? 0, "produit")} en stock simulé${(COMPTEURS.produits_simules ?? 0) > 1 ? "s" : ""}`);
 
 // ---------- Listes de choix ----------
 function remplirListe(identifiant, valeurs, cle) {
@@ -33,7 +32,6 @@ remplirListe("choix-nombre", [[20, "20"], [50, "50"], [200, "200"], [100000, "to
 // ---------- Indicateurs ----------
 function blocIndicateurs() {
   ecrireIndicateurs(document.getElementById("indicateurs"), [
-    {libelle: "Déjà en rupture", valeur: [nombre(COMPTEURS.ruptures_actuelles)], detail: ["stock à 0 la dernière semaine : non simulés"]},
     ...HORIZONS.map((horizon) => ({libelle: `Rupture probable à ${horizon} jours`,
       valeur: [{texte: nombre(COMPTEURS[`rupture_probable_${horizon}j`]), classe: horizon === choix.horizon ? "negatif" : ""}],
       detail: [`${nombre(COMPTEURS[`a_surveiller_${horizon}j`])} à surveiller (20 à 50 %)`]})),
@@ -70,8 +68,7 @@ function blocTuile(tries) {
   document.getElementById("tuile").replaceChildren(creerElement("div", {classe: "tuile"}, [
     creerElement("h3", {texte: "Couverture produits à risque"}),
     creerElement("div", {classe: "sous-titre", texte: `Jours de stock restants · risque à ${horizon} j · calcul du ${dateDuCalcul} · `
-      + `${nombre(COMPTEURS[`rupture_probable_${horizon}j`])} probable(s), ${nombre(COMPTEURS[`a_surveiller_${horizon}j`])} à surveiller · `
-      + `${nombre(COMPTEURS.ruptures_actuelles)} déjà en rupture (non affichés)`}),
+      + `${nombre(COMPTEURS[`rupture_probable_${horizon}j`])} probable(s), ${nombre(COMPTEURS[`a_surveiller_${horizon}j`])} à surveiller`}),
     creerElement("ul", {}, lignes.length ? lignes : [creerElement("li", {classe: "tuile-ligne", texte: "Aucune donnée"})]),
     creerElement("div", {classe: "tuile-legende"}, Object.entries(COULEURS_RISQUE).map(([niveau, couleur]) =>
       creerElement("span", {}, [creerElement("i", {couleurDeFond: couleur}), niveau]))),
@@ -120,7 +117,7 @@ ecrirePoints(document.getElementById("methode"), [
     " (en semaines de couverture), avec les retards et les non-livraisons observés chez le fournisseur."],
   [{gras: "1 000 scénarios"}, " simulés jour par jour : la probabilité est la part des scénarios où le stock tombe à 0."],
   ["Seuils : ", {gras: "probable"}, " à partir de 50 %, ", {gras: "à surveiller"}, " de 20 à 50 %."],
-  ["Les produits ", {gras: "déjà en rupture"}, " ne sont pas simulés : ils sont seulement comptés."],
+  ["Seuls les produits ", {gras: "encore en stock"}, " sont pris en compte : ceux déjà en rupture ne sont pas affichés."],
 ]);
 
 function afficher() {

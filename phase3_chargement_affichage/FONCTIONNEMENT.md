@@ -44,8 +44,13 @@ et elle fonctionne pareil sous Linux et sous Windows. Elle est très rapide pour
 |---|---|
 | Vue d'ensemble | Combien vendons-nous, avec quelle marge, et où ? |
 | Produits | Quels produits font le chiffre ? Quand chaque catégorie se vend-elle ? |
+| Moyenne des ventes produit | Combien ce produit se vend-il, avec et sans mise en avant ? |
 | Têtes de gondole | Que rapporte une mise en avant, selon l'emplacement et la catégorie ? |
+| Ventes TG | Que vend cet emplacement, et mieux que sans mise en avant ? |
+| Ventes TG globales | Que rapportent toutes les têtes de gondole d'une pharmacie, et lesquelles sont rentables ? |
 | Achats et stock | Que rapportent les unités gratuites ? Les fournisseurs livrent-ils bien ? Le stock est-il trop lourd ? |
+| Risque de rupture | Quels produits risquent de manquer dans 15, 30 ou 60 jours ? |
+| Prévision des ventes | Combien va-t-on vendre les 4 prochaines semaines, et le stock suffit-il ? |
 | Qualité des données | Peut-on faire confiance aux chiffres ? |
 
 ## Comment on sait que c'est juste

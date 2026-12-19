@@ -12,17 +12,16 @@ Chaque phase ne lit que les sorties de la phase précédente. Chacune a son doss
 | 0 | `phase0_construction_donnees/` | Construit des données réalistes (ventes, stock, commandes, unités gratuites, têtes de gondole), avec ou sans erreurs injectées | ✅ |
 | 1 | `phase1_extraction_controle/` | Extraction et contrôle : corrections, valeurs manquantes, doublons, règles métier, quarantaine, rapport qualité | ✅ |
 | 2 | `phase2_transformation/` | Transformation en SQL : schéma en étoile, analyses (ABC, saisonnalité, effet des têtes de gondole, unités gratuites, stock) | ✅ |
-| 3 | `phase3_chargement_affichage/` | Chargement dans une base DuckDB et tableau de bord Streamlit (5 onglets) | ✅ |
+| 3 | `phase3_chargement_affichage/` | Chargement dans une base DuckDB et tableau de bord Streamlit (10 onglets) | ✅ |
 
 Les **analyses de la V2** (fiche produit, fiche emplacement, parc, prévision, risque de rupture, tuile)
 sont refaites dans l'architecture V3 : calculs en phase 2, chargement en phase 3, routes `/analyses-v2/...` de l'API,
-et 6 pages du front HTML au design de la V2 (menu « Analyses V2 »).
+et 5 onglets du tableau de bord Streamlit (moyenne des ventes produit, ventes TG, ventes TG globales, risque de rupture, prévision).
 
 Une **API** (FastAPI) donne accès aux résultats et lance les phases : voir [api/README.md](api/README.md)
 et l'étude [docs/ETUDE_API.md](docs/ETUDE_API.md). Étape 1 (lecture) ✅ ; étape 2 (lancement et suivi des phases) ✅.
 
-Un **front HTML simple** (rien à installer) lit ces résultats dans le navigateur :
-`python -m api.lancer_api --sans-cle`, puis ouvrir http://127.0.0.1:8000/ — voir [front_html/README.md](front_html/README.md).
+Le **tableau de bord Streamlit** affiche tous les résultats (le front HTML de l'API a été supprimé).
 
 ## Commandes importantes
 
@@ -69,6 +68,8 @@ streamlit run phase3_chargement_affichage/tableau_de_bord.py --server.address 12
 ```
 
 Ouvrir **http://127.0.0.1:8501** (lecture seule, ouvert seulement sur l'ordinateur local). Arrêt : `Ctrl+C`.
+Onglets : vue d'ensemble, produits, moyenne des ventes produit, têtes de gondole, ventes TG, ventes TG globales,
+achats et stock, risque de rupture, prévision des ventes, qualité des données.
 
 ### 3 bis. Pages HTML reprises de la V2
 
@@ -99,7 +100,7 @@ python phase3_chargement_affichage/scripts/page_prevision_ventes.py --pharmacie 
 python phase3_chargement_affichage/scripts/page_prevision_ventes.py --toutes --csv
 ```
 
-### 4. API et front HTML
+### 4. API
 
 En local, sans clé :
 
@@ -119,8 +120,6 @@ python -m api.lancer_api
 
 | Adresse | Contenu |
 |---|---|
-| http://127.0.0.1:8000/ | front HTML (redirige vers `/front/`) |
-| http://127.0.0.1:8000/front/#fiche-produit | pages « Analyses V2 » : `#fiche-produit`, `#fiche-emplacement`, `#parc`, `#prevision`, `#risques-rupture`, `#tuile` |
 | http://127.0.0.1:8000/docs | documentation interactive de l'API (Swagger) |
 | http://127.0.0.1:8000/api/v1/sante | état de l'API (sans clé) |
 | http://127.0.0.1:8000/api/v1/etat | état des phases (dossiers présents ou non) |
@@ -144,7 +143,6 @@ python -m pytest phase1_extraction_controle
 python -m pytest phase2_transformation
 python -m pytest phase3_chargement_affichage
 python -m pytest api
-node --test front_html/tests/outils.test.js          # si Node.js est installé
 ```
 
 ### 6. Avec Docker

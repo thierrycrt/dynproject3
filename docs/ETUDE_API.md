@@ -170,6 +170,11 @@ Le front Angular a été **remplacé par un front HTML simple** (`front_html/`),
 rien à installer (Node.js n'est pas disponible sur tous les postes). Le JSON reste en `camelCase`.
 L'API a aussi un **mode local sans clé** (`--sans-cle`), à activer explicitement.
 
+### Mise à jour du 17/12/2026
+
+Le front HTML (`front_html/`) a été **supprimé** : les résultats s'affichent dans le tableau de bord Streamlit.
+L'API ne sert plus de pages : elle garde ses routes JSON (`/api/v1/...`).
+
 ## 12. Journal d'audit
 
 Chaque appel qui **lance** une phase, et chaque refus d'accès, ajoute une ligne au fichier `data/api/journal_audit.jsonl`
